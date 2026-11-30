@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Brazilian Portuguese (pt_BR) translation dictionary for IsoSketch 3D."""
+
+from __future__ import annotations
+
+TRANSLATIONS: dict[str, dict[tuple[str, str], str]] = {
+    "pt_BR": {
+        # Panels & Sections
+        ("*", "IsoSketch 3D"): "IsoSketch 3D",
+        ("*", "Scene & View"): "Cena & Vista",
+        ("*", "Modeling & Snap"): "Modelagem & Snap",
+        ("*", "3D Print Diagnostics (Phase 2-3)"): "Diagnóstico 3D Print (Fase 2-3)",
+        ("*", "Export (Phase 3)"): "Exportação (Fase 3)",
+        ("*", "Setup Millimeters (1:1)"): "Configurar Milímetros (1:1)",
+        ("*", "Isometric Views"): "Vistas Isométricas",
+        ("*", "Iso NE"): "Iso NE",
+        ("*", "Iso NW"): "Iso NO",
+        ("*", "Iso SE"): "Iso SE",
+        ("*", "Iso SW"): "Iso SO",
+        ("*", "Top (+Z)"): "Topo (+Z)",
+        ("*", "Front (-Y)"): "Frente (-Y)",
+        ("*", "Right (+X)"): "Direita (+X)",
+        ("*", "Printer Volume"): "Volume da Impressora",
+        ("*", "Show Printer Volume"): "Exibir Volume da Impressora",
+        ("*", "Center on Origin"): "Centralizar na Origem",
+        ("*", "Preset"): "Predefinição",
+        ("*", "Width X (mm)"): "Largura X (mm)",
+        ("*", "Depth Y (mm)"): "Profundidade Y (mm)",
+        ("*", "Height Z (mm)"): "Altura Z (mm)",
+        ("*", "Create Clean Workspace"): "Criar Workspace Limpo",
+        ("*", "New Solid"): "Novo Sólido",
+        ("*", "Auto-Isolate New Drawings"): "Auto-Isolar Novos Desenhos",
+        ("*", "Grid Snap (mm)"): "Snap no Grid (mm)",
+        ("*", "Grid Step (mm)"): "Passo do Grid (mm)",
+        ("*", "Circle Segments"): "Segmentos do Círculo",
+        ("*", "Clear Guides"): "Limpar Guias",
+        ("*", "Active Guides:"): "Guias Ativas:",
+        ("*", "Coming in Phase 2: Push-Pull, Through-Cut & Bevel"): "Em breve na Fase 2: Push-Pull, Furo Passante e Chanfro",
+        ("*", "Coming in Phase 3: Diagnostics & STL/3MF Export"): "Em breve na Fase 3: Diagnóstico e Exportação STL/3MF",
+
+        # Preferences
+        ("*", "Use SketchUp Keymap (IsoSketch Tools)"): "Usar Atalhos SketchUp (Ferramentas IsoSketch)",
+        ("*", "Snap Radius Scale"): "Escala do Raio de Snap",
+        ("*", "Hover Inference Delay (s)"): "Atraso da Inferência por Hover (s)",
+        ("*", "Default Circle Segments"): "Segmentos Padrão do Círculo",
+
+        # Operators
+        ("Operator", "Setup Millimeters (IsoSketch)"): "Configurar Milímetros (IsoSketch)",
+        ("Operator", "Set Isometric / Ortho View"): "Definir Vista Isométrica / Ortográfica",
+        ("Operator", "New Solid"): "Novo Sólido",
+        ("Operator", "Clear All Guides"): "Limpar Todas as Guias",
+        ("Operator", "Create IsoSketch Workspace"): "Criar Workspace IsoSketch",
+        ("Operator", "IsoSketch Select"): "Selecionar (IsoSketch)",
+        ("Operator", "IsoSketch Line / Polyline"): "Linha / Polilinha (IsoSketch)",
+        ("Operator", "IsoSketch Rectangle"): "Retângulo (IsoSketch)",
+        ("Operator", "IsoSketch Circle / Polygon"): "Círculo / Polígono (IsoSketch)",
+        ("Operator", "IsoSketch Offset"): "Offset (IsoSketch)",
+        ("Operator", "IsoSketch Tape / Guides"): "Trena / Guias (IsoSketch)",
+
+        # Tool labels
+        ("*", "IsoSelect"): "IsoSelecionar",
+        ("*", "IsoLine"): "IsoLinha",
+        ("*", "IsoRect"): "IsoRetângulo",
+        ("*", "IsoCircle"): "IsoCírculo",
+        ("*", "IsoOffset"): "IsoOffset",
+        ("*", "IsoTape"): "IsoTrena",
+
+        # Snap & HUD strings
+        ("*", "Endpoint"): "Vértice",
+        ("*", "Intersection"): "Interseção",
+        ("*", "Circle Center"): "Centro do Círculo",
+        ("*", "Midpoint"): "Ponto Médio",
+        ("*", "On Edge"): "Sobre Aresta",
+        ("*", "On Guide"): "Sobre Guia",
+        ("*", "On Face"): "Sobre Face",
+        ("*", "Grid"): "Grid",
+        ("*", "Base Plane"): "Plano Base",
+        ("*", "X Axis"): "Eixo X",
+        ("*", "Y Axis"): "Eixo Y",
+        ("*", "Z Axis"): "Eixo Z",
+        ("*", "Parallel"): "Paralelo",
+        ("*", "Perpendicular"): "Perpendicular",
+        ("*", "From Point"): "A partir do Ponto",
+        ("*", "Length"): "Comprimento",
+        ("*", "Dimensions"): "Dimensões",
+        ("*", "Radius"): "Raio",
+        ("*", "Diameter"): "Diâmetro",
+        ("*", "Sides"): "Lados",
+        ("*", "Offset"): "Offset",
+        ("*", "Distance"): "Distância",
+        ("*", "Guide"): "Guia",
+        ("*", "Locked"): "Travado",
+        ("*", "Centered"): "Centralizado",
+        ("*", "Square"): "Quadrado",
+        ("*", "Clamped"): "Limitado",
+    }
+}

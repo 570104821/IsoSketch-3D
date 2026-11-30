@@ -1,0 +1,25 @@
+schema_version = "1.0.0"
+id = "isosketch_3d"
+version = "0.1.0"
+name = "IsoSketch 3D"
+tagline = "SketchUp-style 2D outline, push-pull & mm snapping for 3D print"
+maintainer = "IsoSketch 3D Contributors"
+type = "add-on"
+
+blender_version_min = "4.5.0"
+license = ["SPDX:GPL-3.0-or-later"]
+
+tags = ["Modeling", "3D View", "Import-Export"]
+
+[permissions]
+files = "Export STL and 3MF files for 3D printing"
+
+[build]
+paths_exclude_pattern = [
+  "__pycache__/*",
+  "*.pyc",
+  ".git/*",
+  ".agents/*",
+  "tests/*",
+  "*.md",
+]
