@@ -1,0 +1,40 @@
+# macOS
+Icon?
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows / Linux
+Thumbs.db
+ehthumbs.db
+*~
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Blender & Extension Builds
+*.blend1
+*.blend2
+*.blend@
+dist/
+build/
+*.zip
+*.stl
+*.3mf
+
+# IDEs / Editors
+.vscode/
+.idea/
+*.swp
+*.swo
