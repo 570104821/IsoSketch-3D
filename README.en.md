@@ -28,7 +28,7 @@ You can download `isosketch_3d-1.0.0.zip` from the repository **Releases** page,
 
 #### macOS (Intel Mac / Apple Silicon)
 ```bash
-git clone https://github.com/<your-username>/isosketch_3d.git
+git clone https://github.com/ymtec90/isosketch_3d.git
 cd isosketch_3d
 mkdir -p dist
 /Applications/Blender.app/Contents/MacOS/blender --command extension build --source-dir isosketch_3d --output-dir dist
@@ -37,7 +37,7 @@ mkdir -p dist
 
 #### Linux
 ```bash
-git clone https://github.com/<your-username>/isosketch_3d.git
+git clone https://github.com/ymtec90/isosketch_3d.git
 cd isosketch_3d
 mkdir -p dist
 blender --command extension build --source-dir isosketch_3d --output-dir dist
@@ -46,7 +46,7 @@ blender --command extension build --source-dir isosketch_3d --output-dir dist
 
 #### Windows (PowerShell)
 ```powershell
-git clone https://github.com/<your-username>/isosketch_3d.git
+git clone https://github.com/ymtec90/isosketch_3d.git
 cd isosketch_3d
 New-Item -ItemType Directory -Force -Path dist | Out-Null
 & "C:\Program Files\Blender Foundation\Blender 4.5\blender.exe" --command extension build --source-dir isosketch_3d --output-dir dist
