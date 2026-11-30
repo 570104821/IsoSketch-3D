@@ -11,6 +11,7 @@ from bpy.props import (
     FloatProperty,
     FloatVectorProperty,
     IntProperty,
+    StringProperty,
 )
 from bpy.types import AddonPreferences, PropertyGroup
 
@@ -18,6 +19,8 @@ from ..constants import (
     DEFAULT_BEVEL_SEGMENTS,
     DEFAULT_CIRCLE_SEGMENTS,
     DEFAULT_GRID_STEP_MM,
+    DEFAULT_MIN_WALL_MM,
+    DEFAULT_OVERHANG_ANGLE_DEG,
     HOVER_DELAY_SEC,
     MAX_BEVEL_SEGMENTS,
     MAX_CIRCLE_SEGMENTS,
@@ -26,6 +29,7 @@ from ..constants import (
 )
 
 ROOT_PACKAGE = __name__.rsplit(".", 2)[0]
+_UPDATING_DIAG_PROPS = False
 
 
 def _on_keymap_pref_update(self, _context) -> None:
@@ -36,6 +40,26 @@ def _on_keymap_pref_update(self, _context) -> None:
 def _on_overlay_prop_update(_self, context) -> None:
     from ..gpu_overlay import get_overlay_manager
     get_overlay_manager().tag_redraw_view3d(context)
+
+
+def _on_diag_prop_update(self, context) -> None:
+    global _UPDATING_DIAG_PROPS
+    if _UPDATING_DIAG_PROPS:
+        return
+    _UPDATING_DIAG_PROPS = True
+    try:
+        from ..gpu_overlay import get_overlay_manager
+        from ..operators.op_print3d import refresh_scene_diagnostics
+
+        if bool(getattr(self, "show_diagnostics_overlay", False)):
+            refresh_scene_diagnostics(context)
+        else:
+            get_overlay_manager().clear_diagnostics_overlay()
+            get_overlay_manager().tag_redraw_view3d(context)
+    except Exception:
+        pass
+    finally:
+        _UPDATING_DIAG_PROPS = False
 
 
 class IsoSketchGuideItem(PropertyGroup):
@@ -136,6 +160,59 @@ class IsoSketchSceneProps(PropertyGroup):
         max=MAX_BEVEL_SEGMENTS,
     )
     guides: CollectionProperty(type=IsoSketchGuideItem)
+
+    # 3D Print Diagnostics (RF-07.2 / RF-07.3)
+    show_diagnostics_overlay: BoolProperty(
+        name="Show Diagnostics Overlay",
+        description="Highlight non-manifold edges, inverted normals, thin walls, and overhangs in viewport",
+        default=False,
+        update=_on_diag_prop_update,
+    )
+    diag_min_wall_mm: FloatProperty(
+        name="Min Wall (mm)",
+        description="Minimum printable wall thickness threshold in millimeters",
+        default=DEFAULT_MIN_WALL_MM,
+        min=0.1,
+        max=20.0,
+        update=_on_diag_prop_update,
+    )
+    diag_overhang_deg: FloatProperty(
+        name="Overhang Angle (°)",
+        description="Maximum unsupported overhang angle from vertical in degrees",
+        default=DEFAULT_OVERHANG_ANGLE_DEG,
+        min=5.0,
+        max=89.0,
+        update=_on_diag_prop_update,
+    )
+    diag_has_run: BoolProperty(name="Diagnostics Executed", default=False)
+    diag_is_watertight: BoolProperty(name="Watertight", default=False)
+    diag_target_name: StringProperty(name="Diagnosed Solid", default="")
+    diag_non_manifold_edges: IntProperty(name="Non-Manifold Edges", default=0)
+    diag_boundary_edges: IntProperty(name="Open Hole Edges", default=0)
+    diag_inverted_faces: IntProperty(name="Inverted Faces", default=0)
+    diag_thin_wall_faces: IntProperty(name="Thin Wall Faces", default=0)
+    diag_overhang_faces: IntProperty(name="Overhang Faces", default=0)
+
+    # 3D Print Export (RF-07.4)
+    export_scope: EnumProperty(
+        name="Scope",
+        description="Which solid mesh objects to export",
+        items=[
+            ("SELECTED", "Selected Only", "Export selected solid objects"),
+            ("ALL", "All Solids", "Export all visible solid objects in the scene"),
+        ],
+        default="SELECTED",
+    )
+    export_format: EnumProperty(
+        name="Format",
+        description="3D printing export file format calibrated 1:1 in millimeters",
+        items=[
+            ("3MF", "3MF (1:1 mm)", "Pure-Python 3MF archive in millimeters"),
+            ("STL_BIN", "STL Binary (1:1 mm)", "Native C++ binary STL in millimeters"),
+            ("STL_ASCII", "STL ASCII (1:1 mm)", "Native C++ ASCII STL in millimeters"),
+        ],
+        default="3MF",
+    )
 
 
 class IsoSketchPreferences(AddonPreferences):

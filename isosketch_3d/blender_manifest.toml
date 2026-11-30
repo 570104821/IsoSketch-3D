@@ -1,6 +1,6 @@
 schema_version = "1.0.0"
 id = "isosketch_3d"
-version = "0.1.0"
+version = "1.0.0"
 name = "IsoSketch 3D"
 tagline = "SketchUp-style 2D outline, push-pull & mm snapping for 3D print"
 maintainer = "IsoSketch 3D Contributors"
@@ -22,4 +22,6 @@ paths_exclude_pattern = [
   ".agents/*",
   "tests/*",
   "*.md",
+  "Icon*",
+  ".DS_Store",
 ]

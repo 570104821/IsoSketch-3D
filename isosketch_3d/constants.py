@@ -53,6 +53,14 @@ MAX_BVH_CANDIDATE_FACES: int = 64
 COLOR_LIMIT_WARNING: tuple[float, float, float, float] = (0.937, 0.267, 0.267, 1.0)
 COLOR_BEVEL_EDGE: tuple[float, float, float, float] = (0.976, 0.451, 0.086, 1.0)
 
+# 3D print diagnostics defaults & overlay colors (RF-07.2)
+DEFAULT_MIN_WALL_MM: float = 0.8
+DEFAULT_OVERHANG_ANGLE_DEG: float = 45.0
+COLOR_DIAG_NON_MANIFOLD: tuple[float, float, float, float] = (1.0, 0.12, 0.12, 0.95)
+COLOR_DIAG_INVERTED: tuple[float, float, float, float] = (0.78, 0.14, 0.88, 0.45)
+COLOR_DIAG_THIN_WALL: tuple[float, float, float, float] = (0.96, 0.80, 0.08, 0.45)
+COLOR_DIAG_OVERHANG: tuple[float, float, float, float] = (0.98, 0.45, 0.09, 0.45)
+
 # Printer volume presets (dimensions in mm)
 PRINTER_PRESETS: dict[str, tuple[str, tuple[float, float, float] | None]] = {
     "A1_MINI": ("Bambu A1 Mini (180x180x180 mm)", (180.0, 180.0, 180.0)),

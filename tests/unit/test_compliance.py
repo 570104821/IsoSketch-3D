@@ -85,6 +85,7 @@ class TestStaticCompliance(unittest.TestCase):
         for expected in (
             'schema_version = "1.0.0"',
             'id = "isosketch_3d"',
+            'version = "1.0.0"',
             'type = "add-on"',
             'blender_version_min = "4.5.0"',
             'SPDX:GPL-3.0-or-later',
@@ -97,6 +98,7 @@ class TestStaticCompliance(unittest.TestCase):
             os.path.join(PKG_DIR, "operators", "op_scene.py"),
             os.path.join(PKG_DIR, "operators", "op_draw_2d.py"),
             os.path.join(PKG_DIR, "operators", "op_model_3d.py"),
+            os.path.join(PKG_DIR, "operators", "op_print3d.py"),
         ]
         for path in op_files:
             with open(path, "r", encoding="utf-8") as f:
@@ -104,8 +106,13 @@ class TestStaticCompliance(unittest.TestCase):
             tree = ast.parse(src, filename=path)
             for node in tree.body:
                 if isinstance(node, ast.ClassDef) and node.name.startswith("ISOSKETCH_OT_"):
-                    # ISOSKETCH_OT_set_view and ISOSKETCH_OT_create_workspace are non-mesh UI/view ops
-                    if node.name in ("ISOSKETCH_OT_set_view", "ISOSKETCH_OT_create_workspace"):
+                    # Non-mesh UI/view/read-only ops do not mutate geometry
+                    if node.name in (
+                        "ISOSKETCH_OT_set_view",
+                        "ISOSKETCH_OT_create_workspace",
+                        "ISOSKETCH_OT_run_diagnostics",
+                        "ISOSKETCH_OT_export_print3d",
+                    ):
                         continue
                     # Classes inheriting IsoSketchModalBase inherit bl_options = {"REGISTER", "UNDO"}
                     bases = [

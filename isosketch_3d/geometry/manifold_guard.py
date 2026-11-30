@@ -313,3 +313,139 @@ def sanitize_bmesh(
 
     bm.normal_update()
     return check_manifold_status(bm)
+
+
+def _trace_planar_boundary_loops(bm, plane_tol: float = 1e-3) -> list[tuple[list, list]]:
+    """Trace simple closed planar boundary edge cycles as (ordered_verts, loop_edges) pairs."""
+    from mathutils import Vector
+
+    bm.verts.ensure_lookup_table()
+    bm.edges.ensure_lookup_table()
+    boundary_edges = [e for e in bm.edges if e.is_valid and len(e.link_faces) == 1]
+    if not boundary_edges:
+        return []
+
+    adj: dict = {}
+    for edge in boundary_edges:
+        v0, v1 = edge.verts[0], edge.verts[1]
+        adj.setdefault(v0, []).append((v1, edge))
+        adj.setdefault(v1, []).append((v0, edge))
+
+    visited_edges: set = set()
+    planar_loops: list[tuple[list, list]] = []
+
+    for start_edge in boundary_edges:
+        if start_edge in visited_edges:
+            continue
+        v_start = start_edge.verts[0]
+        v_curr = start_edge.verts[1]
+        ordered_verts = [v_start]
+        loop_edges = [start_edge]
+        visited_edges.add(start_edge)
+
+        is_simple_cycle = True
+        prev_v = v_start
+        while v_curr != v_start:
+            neighbors = adj.get(v_curr, [])
+            if len(neighbors) != 2:
+                is_simple_cycle = False
+                break
+            ordered_verts.append(v_curr)
+            next_pair = None
+            for nv, ne in neighbors:
+                if ne != loop_edges[-1] and nv != prev_v:
+                    next_pair = (nv, ne)
+                    break
+            if next_pair is None:
+                is_simple_cycle = False
+                break
+            next_v, next_e = next_pair
+            if next_e in visited_edges and next_v != v_start:
+                is_simple_cycle = False
+                break
+            visited_edges.add(next_e)
+            loop_edges.append(next_e)
+            prev_v = v_curr
+            v_curr = next_v
+            if len(ordered_verts) > len(boundary_edges):
+                is_simple_cycle = False
+                break
+
+        if not is_simple_cycle or len(ordered_verts) < 3:
+            continue
+        if any(len(adj.get(v, [])) != 2 for v in ordered_verts):
+            continue
+
+        # Newell normal check + planarity verification
+        coords = [v.co for v in ordered_verts]
+        normal = Vector((0.0, 0.0, 0.0))
+        n = len(coords)
+        for i in range(n):
+            c0 = coords[i]
+            c1 = coords[(i + 1) % n]
+            normal.x += (c0.y - c1.y) * (c0.z + c1.z)
+            normal.y += (c0.z - c1.z) * (c0.x + c1.x)
+            normal.z += (c0.x - c1.x) * (c0.y + c1.y)
+        if normal.length <= EPSILON_AREA:
+            continue
+        normal.normalize()
+        centroid = sum(coords, Vector((0.0, 0.0, 0.0))) / float(n)
+        if any(abs((c - centroid).dot(normal)) > plane_tol for c in coords):
+            continue
+
+        planar_loops.append((ordered_verts, loop_edges))
+
+    return planar_loops
+
+
+def auto_repair_bmesh(bm) -> dict[str, object]:
+    """One-click mesh auto-repair: merge doubles, purge loose/internal, fill planar holes, fix normals (RF-07.3)."""
+    import bmesh
+
+    before = check_manifold_status(bm)
+
+    bm.verts.ensure_lookup_table()
+    bm.edges.ensure_lookup_table()
+    bm.faces.ensure_lookup_table()
+
+    if len(bm.verts) > 0:
+        bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=EPSILON_DIST)
+
+    bm.faces.ensure_lookup_table()
+    degen_faces = [f for f in bm.faces if f.is_valid and f.calc_area() <= EPSILON_AREA]
+    if degen_faces:
+        bmesh.ops.delete(bm, geom=degen_faces, context="FACES")
+
+    remove_internal_faces(bm, remove_floating_interior=True)
+
+    bm.edges.ensure_lookup_table()
+    loose_edges = [e for e in bm.edges if e.is_valid and len(e.link_faces) == 0]
+    if loose_edges:
+        bmesh.ops.delete(bm, geom=loose_edges, context="EDGES")
+
+    bm.verts.ensure_lookup_table()
+    loose_verts = [v for v in bm.verts if v.is_valid and len(v.link_edges) == 0]
+    if loose_verts:
+        bmesh.ops.delete(bm, geom=loose_verts, context="VERTS")
+
+    filled_holes = 0
+    for ordered_verts, loop_edges in _trace_planar_boundary_loops(bm):
+        if not all(v.is_valid for v in ordered_verts) or not all(e.is_valid for e in loop_edges):
+            continue
+        try:
+            bm.faces.new(ordered_verts)
+            filled_holes += 1
+        except ValueError:
+            try:
+                res = bmesh.ops.holes_fill(bm, edges=loop_edges, sides=len(loop_edges))
+                if res.get("faces"):
+                    filled_holes += 1
+            except Exception:
+                pass
+
+    after = sanitize_bmesh(bm, preserve_open_wires=False, recalc_normals_if_closed=True)
+    return {
+        "before": before,
+        "after": after,
+        "filled_holes": filled_holes,
+    }

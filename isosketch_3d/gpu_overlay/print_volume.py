@@ -3,9 +3,15 @@
 
 from __future__ import annotations
 
-from ..constants import COLOR_PRINT_VOLUME
+from ..constants import (
+    COLOR_DIAG_INVERTED,
+    COLOR_DIAG_NON_MANIFOLD,
+    COLOR_DIAG_OVERHANG,
+    COLOR_DIAG_THIN_WALL,
+    COLOR_PRINT_VOLUME,
+)
 from ..core.scene_setup import get_printer_volume_dimensions
-from .renderer import draw_polyline_3d, get_ui_scale
+from .renderer import draw_polyline_3d, draw_tris_3d, get_ui_scale
 
 
 def get_printer_volume_edges(
@@ -59,3 +65,30 @@ def draw_printer_volume(context) -> None:
         ui_scale=get_ui_scale(context),
         segments_mode=True,
     )
+
+
+def draw_diagnostics_overlay(context, diag_data) -> None:
+    """Draw color-coded 3D print diagnostic overlays (non-manifold, inverted, thin walls, overhangs)."""
+    scene = getattr(context, "scene", None)
+    props = getattr(scene, "isosketch", None) if scene is not None else None
+    region = getattr(context, "region", None)
+    if props is None or region is None or diag_data is None:
+        return
+    if not getattr(props, "show_diagnostics_overlay", False):
+        return
+
+    if diag_data.overhang_tris:
+        draw_tris_3d(diag_data.overhang_tris, color=COLOR_DIAG_OVERHANG)
+    if diag_data.thin_wall_tris:
+        draw_tris_3d(diag_data.thin_wall_tris, color=COLOR_DIAG_THIN_WALL)
+    if diag_data.inverted_tris:
+        draw_tris_3d(diag_data.inverted_tris, color=COLOR_DIAG_INVERTED)
+    if diag_data.non_manifold_edge_coords:
+        draw_polyline_3d(
+            diag_data.non_manifold_edge_coords,
+            color=COLOR_DIAG_NON_MANIFOLD,
+            line_width=3.0,
+            region=region,
+            ui_scale=get_ui_scale(context),
+            segments_mode=True,
+        )

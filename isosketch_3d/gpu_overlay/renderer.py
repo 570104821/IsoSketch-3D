@@ -26,6 +26,17 @@ class OverlayState:
     mouse_xy: tuple[float, float] = (0.0, 0.0)
 
 
+@dataclass
+class DiagnosticsOverlayData:
+    """World-space buffers drawn when the 3D Print Diagnostics overlay is enabled."""
+
+    object_name: str = ""
+    non_manifold_edge_coords: list[tuple[float, float, float]] = field(default_factory=list)
+    inverted_tris: list[tuple[float, float, float]] = field(default_factory=list)
+    thin_wall_tris: list[tuple[float, float, float]] = field(default_factory=list)
+    overhang_tris: list[tuple[float, float, float]] = field(default_factory=list)
+
+
 def get_ui_scale(context) -> float:
     """Return HiDPI UI scale factor safely."""
     try:
@@ -182,6 +193,7 @@ class OverlayManager:
 
     def __init__(self) -> None:
         self.state = OverlayState()
+        self.diagnostics_overlay: DiagnosticsOverlayData | None = None
         self._handle_3d = None
         self._handle_2d = None
 
@@ -213,6 +225,7 @@ class OverlayManager:
         import bpy
 
         self.clear_modal_overlay()
+        self.clear_diagnostics_overlay()
         if self._handle_3d is not None:
             try:
                 bpy.types.SpaceView3D.draw_handler_remove(self._handle_3d, "WINDOW")
@@ -229,6 +242,23 @@ class OverlayManager:
     def clear_modal_overlay(self) -> None:
         """Reset transient modal preview state without removing persistent scene overlays."""
         self.state = OverlayState()
+
+    def set_diagnostics_overlay(self, report) -> None:
+        """Store diagnostics geometry buffers from a DiagnosticsReport for viewport display."""
+        if report is None:
+            self.diagnostics_overlay = None
+            return
+        self.diagnostics_overlay = DiagnosticsOverlayData(
+            object_name=report.object_name,
+            non_manifold_edge_coords=list(report.non_manifold_edge_coords),
+            inverted_tris=list(report.inverted_tris),
+            thin_wall_tris=list(report.thin_wall_tris),
+            overhang_tris=list(report.overhang_tris),
+        )
+
+    def clear_diagnostics_overlay(self) -> None:
+        """Clear cached 3D print diagnostics overlay buffers."""
+        self.diagnostics_overlay = None
 
     @staticmethod
     def tag_redraw_view3d(context=None) -> None:
@@ -248,7 +278,7 @@ class OverlayManager:
 
     def _draw_3d_callback(self) -> None:
         import bpy
-        from .print_volume import draw_printer_volume
+        from .print_volume import draw_diagnostics_overlay, draw_printer_volume
         from .snap_gizmos import draw_guides_3d, draw_modal_preview_3d
 
         context = bpy.context
@@ -256,6 +286,7 @@ class OverlayManager:
             return
         draw_printer_volume(context)
         draw_guides_3d(context)
+        draw_diagnostics_overlay(context, self.diagnostics_overlay)
         if self.state.active:
             draw_modal_preview_3d(context, self.state)
 

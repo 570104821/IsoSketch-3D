@@ -72,14 +72,44 @@ class VIEW3D_PT_isosketch_main(Panel):
         row_guides.label(text=f"Active Guides: {len(props.guides)}")
         row_guides.operator("isosketch.clear_guides", text="Clear Guides", icon="TRASH")
 
-        # Section 3 & 4: Phase 3 roadmap previews
+        # Section 3: 3D Print Diagnostics (RF-07.2, RF-07.3)
         box_diag = layout.box()
-        box_diag.label(text="3D Print Diagnostics (Phase 3)", icon="MOD_SOLIDIFY")
-        box_diag.label(text="Manifold Guard active. Overhang/Wall overlay in Phase 3.")
+        box_diag.label(text="3D Print Diagnostics", icon="MOD_SOLIDIFY")
+        if props.diag_has_run:
+            if (
+                props.diag_is_watertight
+                and props.diag_thin_wall_faces == 0
+                and props.diag_overhang_faces == 0
+            ):
+                box_diag.label(text=f"{props.diag_target_name}: Watertight (Manifold OK)", icon="CHECKMARK")
+            else:
+                col_stat = box_diag.column(align=True)
+                col_stat.label(
+                    text=f"Non-Manifold: {props.diag_non_manifold_edges} | Holes: {props.diag_boundary_edges}",
+                    icon="ERROR" if (props.diag_non_manifold_edges + props.diag_boundary_edges) > 0 else "INFO",
+                )
+                col_stat.label(
+                    text=f"Inverted: {props.diag_inverted_faces} | Thin: {props.diag_thin_wall_faces} | Overhang: {props.diag_overhang_faces}",
+                )
+        else:
+            box_diag.label(text="Manifold Guard active. Run check to inspect solid.")
 
+        box_diag.prop(props, "show_diagnostics_overlay")
+        row_thresh = box_diag.row(align=True)
+        row_thresh.prop(props, "diag_min_wall_mm")
+        row_thresh.prop(props, "diag_overhang_deg")
+        row_diag_ops = box_diag.row(align=True)
+        row_diag_ops.operator("isosketch.run_diagnostics", text="Run Diagnostics", icon="VIEWZOOM")
+        row_diag_ops.operator("isosketch.auto_repair", text="Auto-Repair Mesh", icon="TOOL_SETTINGS")
+
+        # Section 4: Export (RF-07.4)
         box_exp = layout.box()
-        box_exp.label(text="Export (Phase 3)", icon="EXPORT")
-        box_exp.label(text="Coming in Phase 3: Diagnostics & STL/3MF Export")
+        box_exp.label(text="Export (1:1 mm)", icon="EXPORT")
+        box_exp.prop(props, "export_scope")
+        box_exp.prop(props, "export_format")
+        row_exp_btn = box_exp.row()
+        row_exp_btn.scale_y = 1.4
+        row_exp_btn.operator("isosketch.export_print3d", text="Export for 3D Printing", icon="FILE_3D")
 
 
 PANEL_CLASSES = (VIEW3D_PT_isosketch_main,)

@@ -19,6 +19,11 @@ class TestExtensionRegistration(unittest.TestCase):
         self.assertTrue(hasattr(bpy.ops.isosketch, "draw_rect"))
         self.assertTrue(hasattr(bpy.ops.isosketch, "push_pull"))
         self.assertTrue(hasattr(bpy.ops.isosketch, "bevel"))
+        self.assertTrue(hasattr(bpy.ops.isosketch, "run_diagnostics"))
+        self.assertTrue(hasattr(bpy.ops.isosketch, "auto_repair"))
+        self.assertTrue(hasattr(bpy.ops.isosketch, "export_print3d"))
+        self.assertTrue(hasattr(bpy.context.scene.isosketch, "show_diagnostics_overlay"))
+        self.assertTrue(hasattr(bpy.context.scene.isosketch, "export_format"))
         self.assertTrue(mgr.is_registered)
 
         # Unregister cleanly and verify zero leaked handlers or scene properties
@@ -38,3 +43,7 @@ class TestExtensionRegistration(unittest.TestCase):
         translated_pp = bpy.app.translations.pgettext_iface("Chamfer 45°")
         self.assertIsInstance(translated_pp, str)
         self.assertGreater(len(translated_pp), 0)
+        for key in ("3D Print Diagnostics", "Export for 3D Printing", "Auto-Repair Mesh"):
+            tr = bpy.app.translations.pgettext_iface(key)
+            self.assertIsInstance(tr, str)
+            self.assertGreater(len(tr), 0)
