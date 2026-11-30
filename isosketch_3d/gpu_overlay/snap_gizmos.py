@@ -7,6 +7,7 @@ import math
 
 from ..constants import (
     COLOR_GUIDE_LINE,
+    COLOR_LIMIT_WARNING,
     COLOR_PREVIEW_FILL,
     COLOR_PREVIEW_LINE,
 )
@@ -67,14 +68,20 @@ def draw_modal_preview_3d(context, state: OverlayState) -> None:
     if region is None:
         return
     ui_scale = get_ui_scale(context)
+    line_col = state.preview_color or COLOR_PREVIEW_LINE
+    fill_col = (
+        (0.937, 0.267, 0.267, 0.22)
+        if state.preview_color == COLOR_LIMIT_WARNING
+        else COLOR_PREVIEW_FILL
+    )
 
     if state.preview_fill_tris:
-        draw_tris_3d(state.preview_fill_tris, COLOR_PREVIEW_FILL)
+        draw_tris_3d(state.preview_fill_tris, fill_col)
 
     if state.preview_loop and len(state.preview_loop) >= 2:
         draw_polyline_3d(
             state.preview_loop,
-            color=COLOR_PREVIEW_LINE,
+            color=line_col,
             line_width=2.0,
             region=region,
             ui_scale=ui_scale,
@@ -88,7 +95,7 @@ def draw_modal_preview_3d(context, state: OverlayState) -> None:
             flat_pts.append(b)
         draw_polyline_3d(
             flat_pts,
-            color=COLOR_PREVIEW_LINE,
+            color=line_col,
             line_width=2.0,
             region=region,
             ui_scale=ui_scale,

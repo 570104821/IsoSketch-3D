@@ -42,8 +42,16 @@ HOVER_DELAY_SEC: float = 0.25
 DEFAULT_CIRCLE_SEGMENTS: int = 32
 MIN_CIRCLE_SEGMENTS: int = 3
 MAX_CIRCLE_SEGMENTS: int = 256
+DEFAULT_BEVEL_SEGMENTS: int = 1
+DEFAULT_FILLET_SEGMENTS: int = 4
+MIN_BEVEL_SEGMENTS: int = 1
+MAX_BEVEL_SEGMENTS: int = 32
 DEFAULT_GRID_STEP_MM: float = 1.0
 MAX_BVH_CANDIDATE_FACES: int = 64
+
+# 3D modeling overlay colors (RGBA)
+COLOR_LIMIT_WARNING: tuple[float, float, float, float] = (0.937, 0.267, 0.267, 1.0)
+COLOR_BEVEL_EDGE: tuple[float, float, float, float] = (0.976, 0.451, 0.086, 1.0)
 
 # Printer volume presets (dimensions in mm)
 PRINTER_PRESETS: dict[str, tuple[str, tuple[float, float, float] | None]] = {

@@ -64,14 +64,18 @@ class VIEW3D_PT_isosketch_main(Panel):
             box_model.prop(props, "grid_step_mm")
         box_model.prop(props, "default_circle_segments")
 
+        row_tools3d = box_model.row(align=True)
+        row_tools3d.operator("isosketch.push_pull", text="Push-Pull", icon="MOD_SOLIDIFY")
+        row_tools3d.operator("isosketch.bevel", text="Bevel / Chamfer", icon="MOD_BEVEL")
+
         row_guides = box_model.row(align=True)
         row_guides.label(text=f"Active Guides: {len(props.guides)}")
         row_guides.operator("isosketch.clear_guides", text="Clear Guides", icon="TRASH")
 
-        # Section 3 & 4: Phase 2/3 roadmap previews
+        # Section 3 & 4: Phase 3 roadmap previews
         box_diag = layout.box()
-        box_diag.label(text="3D Print Diagnostics (Phase 2-3)", icon="MOD_SOLIDIFY")
-        box_diag.label(text="Coming in Phase 2: Push-Pull, Through-Cut & Bevel")
+        box_diag.label(text="3D Print Diagnostics (Phase 3)", icon="MOD_SOLIDIFY")
+        box_diag.label(text="Manifold Guard active. Overhang/Wall overlay in Phase 3.")
 
         box_exp = layout.box()
         box_exp.label(text="Export (Phase 3)", icon="EXPORT")

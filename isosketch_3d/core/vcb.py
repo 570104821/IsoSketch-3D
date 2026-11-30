@@ -87,7 +87,12 @@ def parse_single_length(token: str) -> float | None:
     return result
 
 
-def parse_vcb_input(raw: str, expect_pair: bool = False) -> ParsedVCB:
+def parse_vcb_input(
+    raw: str,
+    expect_pair: bool = False,
+    min_segments: int = MIN_CIRCLE_SEGMENTS,
+    max_segments: int = MAX_CIRCLE_SEGMENTS,
+) -> ParsedVCB:
     """Parse VCB user input in EN or PT-BR format.
 
     Supported formats:
@@ -103,11 +108,11 @@ def parse_vcb_input(raw: str, expect_pair: bool = False) -> ParsedVCB:
     seg_match = _SEGMENTS_RE.match(text)
     if seg_match:
         seg_count = int(seg_match.group(1))
-        if seg_count < MIN_CIRCLE_SEGMENTS or seg_count > MAX_CIRCLE_SEGMENTS:
+        if seg_count < min_segments or seg_count > max_segments:
             return ParsedVCB(
                 kind="invalid",
                 raw=raw,
-                error=f"Segments must be between {MIN_CIRCLE_SEGMENTS} and {MAX_CIRCLE_SEGMENTS}",
+                error=f"Segments must be between {min_segments} and {max_segments}",
             )
         return ParsedVCB(kind="segments", segments=seg_count, raw=raw)
 
@@ -140,8 +145,17 @@ def parse_vcb_input(raw: str, expect_pair: bool = False) -> ParsedVCB:
 class VCBController:
     """Stateful VCB keyboard buffer controller for modal operators."""
 
-    def __init__(self, label: str = "Length", expect_pair: bool = False, unit_suffix: str = "mm") -> None:
+    def __init__(
+        self,
+        label: str = "Length",
+        expect_pair: bool = False,
+        unit_suffix: str = "mm",
+        min_segments: int = MIN_CIRCLE_SEGMENTS,
+        max_segments: int = MAX_CIRCLE_SEGMENTS,
+    ) -> None:
         self.expect_pair = expect_pair
+        self.min_segments = int(min_segments)
+        self.max_segments = int(max_segments)
         self.state = VCBState(label=label, unit_suffix=unit_suffix)
         self._history: list[str] = field(default_factory=list) if False else []
 
@@ -243,7 +257,12 @@ class VCBController:
     def parse(self, expect_pair: bool | None = None) -> ParsedVCB:
         """Parse the current VCB buffer."""
         pair_mode = self.expect_pair if expect_pair is None else expect_pair
-        parsed = parse_vcb_input(self.state.buffer, expect_pair=pair_mode)
+        parsed = parse_vcb_input(
+            self.state.buffer,
+            expect_pair=pair_mode,
+            min_segments=self.min_segments,
+            max_segments=self.max_segments,
+        )
         if not parsed.is_valid:
             self.state.last_error = parsed.error
         else:

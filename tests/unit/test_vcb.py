@@ -62,6 +62,19 @@ class TestVCBParser(unittest.TestCase):
         r_bad = parse_vcb_input("2s")
         self.assertEqual(r_bad.kind, "invalid")
 
+        # Bevel segment range allows 1s and 2s when min_segments=1
+        r_chamfer = parse_vcb_input("1s", min_segments=1, max_segments=32)
+        self.assertEqual(r_chamfer.kind, "segments")
+        self.assertEqual(r_chamfer.segments, 1)
+
+        r_fillet2 = parse_vcb_input("2s", min_segments=1, max_segments=32)
+        self.assertEqual(r_fillet2.kind, "segments")
+        self.assertEqual(r_fillet2.segments, 2)
+
+        r_fillet8 = parse_vcb_input("8s", min_segments=1, max_segments=32)
+        self.assertEqual(r_fillet8.kind, "segments")
+        self.assertEqual(r_fillet8.segments, 8)
+
     def test_invalid_inputs(self) -> None:
         for bad in ("", "abc", "nan", "inf", "10;20;30", "10;"):
             res = parse_vcb_input(bad, expect_pair=True)

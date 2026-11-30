@@ -14,6 +14,7 @@ class OverlayState:
     preview_edges: list[tuple[tuple[float, float, float], tuple[float, float, float]]] = field(default_factory=list)
     preview_loop: list[tuple[float, float, float]] = field(default_factory=list)
     preview_fill_tris: list[tuple[float, float, float]] = field(default_factory=list)
+    preview_color: tuple[float, float, float, float] | None = None
     axis_lock_segment: tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float, float]] | None = None
     hover_guides: list[tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float, float]]] = field(default_factory=list)
     snap_point_3d: tuple[float, float, float] | None = None

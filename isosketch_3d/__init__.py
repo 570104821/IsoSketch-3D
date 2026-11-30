@@ -31,6 +31,8 @@ _SKETCHUP_KEY_BINDINGS = (
     ("isosketch.draw_rect", "R", "PRESS"),
     ("isosketch.draw_circle", "C", "PRESS"),
     ("isosketch.offset", "F", "PRESS"),
+    ("isosketch.push_pull", "P", "PRESS"),
+    ("isosketch.bevel", "B", "PRESS"),
     ("isosketch.tape_measure", "T", "PRESS"),
 )
 

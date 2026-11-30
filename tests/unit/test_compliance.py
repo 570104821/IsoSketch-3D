@@ -96,6 +96,7 @@ class TestStaticCompliance(unittest.TestCase):
         op_files = [
             os.path.join(PKG_DIR, "operators", "op_scene.py"),
             os.path.join(PKG_DIR, "operators", "op_draw_2d.py"),
+            os.path.join(PKG_DIR, "operators", "op_model_3d.py"),
         ]
         for path in op_files:
             with open(path, "r", encoding="utf-8") as f:

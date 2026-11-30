@@ -9,8 +9,11 @@ TRANSLATIONS: dict[str, dict[tuple[str, str], str]] = {
         ("*", "IsoSketch 3D"): "IsoSketch 3D",
         ("*", "Scene & View"): "Cena & Vista",
         ("*", "Modeling & Snap"): "Modelagem & Snap",
-        ("*", "3D Print Diagnostics (Phase 2-3)"): "Diagnóstico 3D Print (Fase 2-3)",
+        ("*", "3D Print Diagnostics (Phase 3)"): "Diagnóstico 3D Print (Fase 3)",
         ("*", "Export (Phase 3)"): "Exportação (Fase 3)",
+        ("*", "Push-Pull"): "Push-Pull",
+        ("*", "Bevel / Chamfer"): "Chanfro / Filete",
+        ("*", "Manifold Guard active. Overhang/Wall overlay in Phase 3."): "Manifold Guard ativo. Diagnóstico de paredes/overhang na Fase 3.",
         ("*", "Setup Millimeters (1:1)"): "Configurar Milímetros (1:1)",
         ("*", "Isometric Views"): "Vistas Isométricas",
         ("*", "Iso NE"): "Iso NE",
@@ -55,6 +58,8 @@ TRANSLATIONS: dict[str, dict[tuple[str, str], str]] = {
         ("Operator", "IsoSketch Rectangle"): "Retângulo (IsoSketch)",
         ("Operator", "IsoSketch Circle / Polygon"): "Círculo / Polígono (IsoSketch)",
         ("Operator", "IsoSketch Offset"): "Offset (IsoSketch)",
+        ("Operator", "IsoSketch Push-Pull"): "Push-Pull (IsoSketch)",
+        ("Operator", "IsoSketch Bevel / Chamfer"): "Chanfro / Filete (IsoSketch)",
         ("Operator", "IsoSketch Tape / Guides"): "Trena / Guias (IsoSketch)",
 
         # Tool labels
@@ -63,6 +68,8 @@ TRANSLATIONS: dict[str, dict[tuple[str, str], str]] = {
         ("*", "IsoRect"): "IsoRetângulo",
         ("*", "IsoCircle"): "IsoCírculo",
         ("*", "IsoOffset"): "IsoOffset",
+        ("*", "IsoPushPull"): "IsoPushPull",
+        ("*", "IsoBevel"): "IsoChanfro",
         ("*", "IsoTape"): "IsoTrena",
 
         # Snap & HUD strings
@@ -93,5 +100,17 @@ TRANSLATIONS: dict[str, dict[tuple[str, str], str]] = {
         ("*", "Centered"): "Centralizado",
         ("*", "Square"): "Quadrado",
         ("*", "Clamped"): "Limitado",
+        ("*", "Chamfer 45°"): "Chanfro 45°",
+        ("*", "Fillet"): "Filete",
+        ("*", "New Section"): "Nova Seção",
+        ("*", "Distance [New Section]"): "Distância [Nova Seção]",
+        ("*", "Through Face"): "Furo Passante",
+        ("*", "Limit / Through Face"): "Limite / Face Oposta",
+        ("*", "Width"): "Largura",
+        ("*", "Segments"): "Segmentos",
+        ("*", "Last Push-Pull (mm)"): "Último Push-Pull (mm)",
+        ("*", "Last Bevel Offset (mm)"): "Último Chanfro (mm)",
+        ("*", "Last Bevel Segments"): "Últimos Segmentos de Chanfro",
+        ("*", "Enable optional SketchUp single-key tool shortcuts (L, R, C, F, P, B, T, Space) in 3D View"): "Habilita atalhos opcionais estilo SketchUp (L, R, C, F, P, B, T, Espaço) na Vista 3D",
     }
 }

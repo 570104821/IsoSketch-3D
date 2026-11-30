@@ -15,10 +15,13 @@ from bpy.props import (
 from bpy.types import AddonPreferences, PropertyGroup
 
 from ..constants import (
+    DEFAULT_BEVEL_SEGMENTS,
     DEFAULT_CIRCLE_SEGMENTS,
     DEFAULT_GRID_STEP_MM,
     HOVER_DELAY_SEC,
+    MAX_BEVEL_SEGMENTS,
     MAX_CIRCLE_SEGMENTS,
+    MIN_BEVEL_SEGMENTS,
     MIN_CIRCLE_SEGMENTS,
 )
 
@@ -118,6 +121,20 @@ class IsoSketchSceneProps(PropertyGroup):
         name="Last Offset (mm)",
         default=2.0,
     )
+    last_push_pull_distance: FloatProperty(
+        name="Last Push-Pull (mm)",
+        default=10.0,
+    )
+    last_bevel_offset: FloatProperty(
+        name="Last Bevel Offset (mm)",
+        default=1.0,
+    )
+    last_bevel_segments: IntProperty(
+        name="Last Bevel Segments",
+        default=DEFAULT_BEVEL_SEGMENTS,
+        min=MIN_BEVEL_SEGMENTS,
+        max=MAX_BEVEL_SEGMENTS,
+    )
     guides: CollectionProperty(type=IsoSketchGuideItem)
 
 
@@ -128,7 +145,7 @@ class IsoSketchPreferences(AddonPreferences):
 
     use_sketchup_keymap: BoolProperty(
         name="Use SketchUp Keymap (IsoSketch Tools)",
-        description="Enable optional SketchUp single-key tool shortcuts (L, R, C, F, T, Space) in 3D View",
+        description="Enable optional SketchUp single-key tool shortcuts (L, R, C, F, P, B, T, Space) in 3D View",
         default=False,
         update=_on_keymap_pref_update,
     )

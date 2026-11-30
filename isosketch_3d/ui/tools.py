@@ -38,6 +38,8 @@ _TOOL_SPECS = (
     ("draw_rect", "IsoRect", "Draw coplanar rectangles (corner or centered)", "isosketch.draw_rect", "ops.gpencil.primitive_box"),
     ("draw_circle", "IsoCircle", "Draw coplanar circles/regular polygons", "isosketch.draw_circle", "ops.gpencil.primitive_circle"),
     ("offset", "IsoOffset", "Offset face contour inward/outward with clamping", "isosketch.offset", "ops.mesh.inset"),
+    ("push_pull", "IsoPushPull", "Push-Pull faces with automatic Through-Cut", "isosketch.push_pull", "ops.mesh.extrude_region_move"),
+    ("bevel", "IsoBevel", "Interactive 45-degree Chamfer and rounded Fillet", "isosketch.bevel", "ops.mesh.bevel"),
     ("tape_measure", "IsoTape", "Measure distances and create non-exportable guide lines", "isosketch.tape_measure", "ops.view3d.ruler"),
 )
 

@@ -17,6 +17,8 @@ class TestExtensionRegistration(unittest.TestCase):
         self.assertTrue(hasattr(bpy.types.Scene, "isosketch"))
         self.assertTrue(hasattr(bpy.ops.isosketch, "setup_mm"))
         self.assertTrue(hasattr(bpy.ops.isosketch, "draw_rect"))
+        self.assertTrue(hasattr(bpy.ops.isosketch, "push_pull"))
+        self.assertTrue(hasattr(bpy.ops.isosketch, "bevel"))
         self.assertTrue(mgr.is_registered)
 
         # Unregister cleanly and verify zero leaked handlers or scene properties
@@ -33,3 +35,6 @@ class TestExtensionRegistration(unittest.TestCase):
         translated = bpy.app.translations.pgettext_iface("Setup Millimeters (1:1)")
         self.assertIsInstance(translated, str)
         self.assertGreater(len(translated), 0)
+        translated_pp = bpy.app.translations.pgettext_iface("Chamfer 45°")
+        self.assertIsInstance(translated_pp, str)
+        self.assertGreater(len(translated_pp), 0)
