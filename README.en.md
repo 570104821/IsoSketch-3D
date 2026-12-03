@@ -1,8 +1,9 @@
 # IsoSketch 3D (`isosketch_3d`)
 
 ![Blender](https://img.shields.io/badge/Blender-4.5.17%20LTS-orange)
-![Release](https://img.shields.io/badge/Version-v1.1.0-brightgreen)
+![Release](https://img.shields.io/badge/Version-v1.1.1-brightgreen)
 ![License](https://img.shields.io/badge/License-GPL--3.0--or--later-blue)
+[![CI/CD](https://github.com/ymtec90/IsoSketch-3D/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/ymtec90/IsoSketch-3D/actions/workflows/ci-cd.yml)
 
 > 🇧🇷 **Leitores em Português:** A versão principal deste documento em Português-BR está disponível em **[README.md](./README.md)**.
 
@@ -12,11 +13,7 @@
 
 ## How to Install the Add-on in Blender (macOS, Linux, and Windows)
 
-> [!WARNING]
-> **Important Platform & Compatibility Notice:**  
-> This extension was **developed and tested exclusively on Blender 4.5.17 LTS for Intel Mac (`x86_64`)**.  
-> Although the codebase strictly adheres to portable Blender 4.5+ APIs (with zero external dependencies and Metal/Vulkan/OpenGL-safe GPU shaders), **operation on other platforms — including Apple Silicon Macs (`arm64`), Linux, and Windows — is not guaranteed, only presumed**.  
-> If you test IsoSketch 3D on another operating system, CPU architecture, or graphics backend, please share your findings by opening an [Issue](../../issues)!
+> IsoSketch is tested on Intel macOS with Metal and on Ubuntu x64 with software OpenGL in GitHub Actions. Apple Silicon, Windows, and other graphics backends still need validation. Share your results in [Issues](../../issues).
 
 ### Prerequisites
 - **Blender 4.5.0 or later** (recommended: **Blender 4.5.17 LTS**).
@@ -53,7 +50,7 @@ New-Item -ItemType Directory -Force -Path dist | Out-Null
 ```
 *(Adjust the path to `blender.exe` if your Blender 4.5 LTS installation is located elsewhere or installed via Steam/Microsoft Store.)*
 
-On all platforms, the installable package will be created at `dist/isosketch_3d-1.1.0.zip`.
+On all platforms, the installable package will be created at `dist/isosketch_3d-1.1.1.zip`.
 
 ### Step 2 — Install the `.zip` in Blender (GUI)
 
@@ -63,8 +60,8 @@ The installation flow inside Blender is identical on **macOS**, **Linux**, and *
 2. Open **Edit > Preferences...** (on macOS, also via **Blender > Settings...** / `Cmd + ,`).
 3. In the left sidebar of Preferences, select **Get Extensions**.
 4. Click the downward arrow icon (**⌄**) in the top-right corner of the *Get Extensions* panel and choose **Install from Disk...**  
-   *(Quick alternative: drag and drop `isosketch_3d-1.1.0.zip` directly onto the Blender window.)*
-5. Select `dist/isosketch_3d-1.1.0.zip` and confirm with **Install from Disk**.
+   *(Quick alternative: drag and drop `isosketch_3d-1.1.1.zip` directly onto the Blender window.)*
+5. Select `dist/isosketch_3d-1.1.1.zip` and confirm with **Install from Disk**.
 6. Make sure the checkbox next to **IsoSketch 3D** is checked (enabled).
 
 ### Step 3 — Getting Started in the 3D Viewport

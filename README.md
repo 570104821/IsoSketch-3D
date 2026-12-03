@@ -1,8 +1,9 @@
 # IsoSketch 3D (`isosketch_3d`)
 
 ![Blender](https://img.shields.io/badge/Blender-4.5.17%20LTS-orange)
-![Release](https://img.shields.io/badge/Version-v1.1.0-brightgreen)
+![Release](https://img.shields.io/badge/Version-v1.1.1-brightgreen)
 ![License](https://img.shields.io/badge/License-GPL--3.0--or--later-blue)
+[![CI/CD](https://github.com/ymtec90/IsoSketch-3D/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/ymtec90/IsoSketch-3D/actions/workflows/ci-cd.yml)
 
 > 🇺🇸 **English readers:** An international English translation of this README is available at **[README.en.md](./README.en.md)**.
 
@@ -12,11 +13,7 @@
 
 ## Como Instalar o Plugin no Blender (Mac, Linux e Windows)
 
-> [!WARNING]
-> **Aviso Importante sobre Plataforma de Desenvolvimento e Compatibilidade:**  
-> Este plugin foi **desenvolvido e testado exclusivamente no Blender 4.5.17 LTS para Mac Intel (`x86_64`)**.  
-> Embora o código siga estritamente as APIs portáteis do Blender 4.5+ (sem bibliotecas externas e com shaders compatíveis com Metal, Vulkan e OpenGL), **o funcionamento em outras plataformas — incluindo Mac Apple Silicon (`arm64`), Linux e Windows — não é assegurado e sim presumido**.  
-> Se você testar em outro sistema operacional, arquitetura ou backend gráfico, conte sua experiência abrindo uma [Issue](../../issues)!
+> O IsoSketch é testado em macOS Intel com Metal e no GitHub Actions em Ubuntu x64 com OpenGL por software. A homologação em Apple Silicon, Windows e outros backends gráficos continua em aberto. Relatos dessas plataformas podem ser registrados em [Issues](../../issues).
 
 ### Pré-requisitos
 - **Blender 4.5.0 ou superior** (recomendado: **Blender 4.5.17 LTS**).
@@ -53,7 +50,7 @@ New-Item -ItemType Directory -Force -Path dist | Out-Null
 ```
 *(Ajuste o caminho do `blender.exe` caso sua instalação do Blender 4.5 LTS esteja em outro diretório ou instalada via Steam/Microsoft Store.)*
 
-Em todas as plataformas, o arquivo instalável será criado em `dist/isosketch_3d-1.1.0.zip`.
+Em todas as plataformas, o arquivo instalável será criado em `dist/isosketch_3d-1.1.1.zip`.
 
 ### Passo 2 — Instalar o `.zip` no Blender (Interface Gráfica)
 
@@ -63,8 +60,8 @@ O processo dentro do Blender é idêntico no **Mac**, **Linux** e **Windows**:
 2. Acesse **Edit > Preferences...** (no macOS, também via **Blender > Settings...** / `Cmd + ,`).
 3. Na barra lateral esquerda das preferências, clique em **Get Extensions**.
 4. Clique no ícone de seta para baixo (**⌄**) no canto superior direito da aba *Get Extensions* e escolha **Install from Disk...**  
-   *(Alternativa rápida: arraste e solte o arquivo `isosketch_3d-1.1.0.zip` diretamente sobre a janela do Blender.)*
-5. Selecione `dist/isosketch_3d-1.1.0.zip` e confirme em **Install from Disk**.
+   *(Alternativa rápida: arraste e solte o arquivo `isosketch_3d-1.1.1.zip` diretamente sobre a janela do Blender.)*
+5. Selecione `dist/isosketch_3d-1.1.1.zip` e confirme em **Install from Disk**.
 6. Certifique-se de que a caixa de seleção ao lado de **IsoSketch 3D** esteja marcada (ativada).
 
 ### Passo 3 — Primeiros Passos na Viewport 3D
@@ -83,6 +80,7 @@ Mova o ponteiro com **`O`** pressionada para orbitar, **`H`** para deslocar a vi
 - [x] RF-04 — Entrada de medidas com pós-ajuste e transição entre ferramentas.
 - [x] RNF-01 — Benchmark headless de inferência abaixo de 16 ms em 51.200 faces.
 - [x] Primeira peça automatizada — Desenho, furo passante, diagnóstico e exportação 3MF validados na viewport.
+- [x] CI/CD — Testes de regressão, validação do ZIP e publicação automatizada por tag.
 - [ ] Jornada da primeira peça — Teste com usuários conforme o PRD.
 - [ ] Homologação da viewport em outros sistemas e backends gráficos.
 

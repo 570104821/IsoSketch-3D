@@ -3,7 +3,7 @@ name: blender-extension-45
 description: >-
   Use this skill when creating or updating the Blender 4.5.17 LTS extension structure,
   blender_manifest.toml, WorkSpaceTool definitions, N-Panel UI, AddonPreferences,
-  bpy.app.translations (EN + PT-BR), or packaging the add-on with zero external dependencies.
+  bpy.app.translations (EN + PT-BR), or packaging and releasing the add-on with zero external dependencies.
 ---
 
 # Blender 4.5.17 LTS Extension & Integration
@@ -24,7 +24,7 @@ Procedimento padrão para estruturar, registrar e empacotar a extensão **IsoSke
 3. **Integração Transparente de Modos e UI**
    - Registrar ferramentas na barra lateral (`bpy.utils.register_tool`) tanto para `VIEW_3D` `OBJECT` quanto `EDIT_MESH` (RF-02), mantendo o fluxo unificado.
    - No N-Panel (`bl_category = "IsoSketch 3D"`), organizar exatamente as 4 seções definidas no PRD: Cena & Vista, Modelagem & Snap, Diagnóstico 3D Print e Exportação.
-   - Manter atalhos globais do Blender intactos por padrão; só ativar o perfil SketchUp (`L`, `R`, `C`, `F`, `P`, `B`, `T`, `Space`) quando habilitado em `AddonPreferences`.
+   - Restringir o perfil SketchUp ao workspace IsoSketch. Respeitar a escolha em `AddonPreferences` e preservar os atalhos nativos fora do workspace.
 
 4. **Internacionalização (EN padrão + PT-BR)**
    - Escrever todos os `bl_label`, `bl_description` e mensagens de relatório em Inglês (`en_US`).
@@ -39,3 +39,8 @@ Procedimento padrão para estruturar, registrar e empacotar a extensão **IsoSke
 - Validar instalação e habilitação em modo headless:
   `blender --background --python-expr "import bpy; bpy.ops.preferences.addon_enable(module='isosketch_3d')"` (ou build com `blender --command extension validate`).
 - Conferir ausência de erros no log de `register()` e `unregister()`.
+
+## Empacotamento e release
+
+- O GitHub Actions valida o diretório da extensão, constrói o ZIP com `blender --command extension build` e valida o ZIP com `blender --command extension validate`. Use o artefato desse run para a release.
+- Em uma release autorizada, atualize `version` no manifesto e confirme a CI da `main` antes de publicar a tag `vX.Y.Z`. A tag aciona a publicação após as verificações. Confira o término do run e o ZIP da GitHub Release.

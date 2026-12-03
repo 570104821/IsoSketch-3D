@@ -41,3 +41,4 @@ Guia técnico para implementar operações diretas em `BMesh` garantindo sólido
 - Verificar em `BMesh` após cada operação crítica:
   - `all(e.is_manifold for e in bm.edges)` e `all(not e.is_boundary for e in bm.edges)` para sólidos fechados.
   - Nenhum `e.calc_length() <= 1e-4` ou `f.calc_area() <= 1e-6`.
+- Na CI, cubra mudanças de topologia em `tests/headless` com casos de Auto-Split, Push-Pull ou Bevel que verifiquem manifold e a ausência de arestas de contorno em sólidos fechados.

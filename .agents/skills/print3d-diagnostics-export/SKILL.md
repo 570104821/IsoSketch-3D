@@ -40,3 +40,4 @@ Procedimento para validação de imprimibilidade e exportação sem erro de esca
 
 - Exportar um sólido de dimensões conhecidas (`30 × 20 × 10 mm`) em `.stl` e `.3mf`, reimportar/parsear os vértices e confirmar bounding box exata (`30.0`, `20.0`, `10.0` ± `0.001`).
 - Confirmar ausência de guias/trena e da caixa de impressora nos arquivos exportados.
+- Use `tests/headless/test_print3d_diagnostics_and_export.py` para regressões de diagnóstico e exportação. A CI mede STL e 3MF reimportados com tolerância de `±0,001 mm` e verifica a exclusão de guias.

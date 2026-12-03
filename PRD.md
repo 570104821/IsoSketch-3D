@@ -3,7 +3,7 @@
 **Produto:** IsoSketch 3D (Extensão para Blender)  
 **Identificador da Extensão:** `isosketch_3d`  
 **Versão Alvo do Blender:** `4.5.17 LTS` (`blender_version_min = "4.5.0"`)  
-**Versão do Documento:** `1.1.0`\
+**Versão do Documento:** `1.1.1`\
 **Data:** 2026-12-02\
 **Licença Prevista:** `SPDX:GPL-3.0-or-later`  
 **Idioma da Interface:** Inglês (padrão) + Português-BR completo (`bpy.app.translations`)
@@ -391,7 +391,7 @@ isosketch_3d/
 ```toml
 schema_version = "1.0.0"
 id = "isosketch_3d"
-version = "1.1.0"
+version = "1.1.1"
 name = "IsoSketch 3D"
 tagline = "SketchUp-style 2D outline, push-pull, and snapping in millimeters for 3D printing"
 maintainer = "IsoSketch 3D Contributors"
@@ -489,6 +489,20 @@ Cenários obrigatórios de regressão:
   - Zero avisos de *non-manifold edges*.
   - Múltiplos sólidos aparecendo como peças separadas no arquivo `.3mf`.
 
+
+### 9.4 Integração e Entrega Contínuas
+
+O [workflow do GitHub Actions](.github/workflows/ci-cd.yml) valida pull requests destinados à `main`, pushes na `main` e tags de release. O runner usa Ubuntu 24.04 com Blender 4.5.17 LTS Linux x64, baixado da distribuição oficial e verificado por SHA-256.
+
+| Verificação | Regras cobertas |
+| :--- | :--- |
+| Unitária e estática | Parser VCB, matemática geométrica, formato 3MF, manifesto, operadores com Undo, APIs permitidas e zero dependências externas. |
+| Integração headless | Unidades e volume da impressora (RF-01), sólidos e seleção (RF-02), inferência e latência (RF-03 e RNF-01), desenho e Auto-Split (RF-05), Push-Pull, Bevel e manifold (RF-06), diagnóstico e exportação STL/3MF 1:1 (RF-07). |
+| Viewport com Xvfb e OpenGL por software | Workspace e isolamento dos atalhos, navegação durante o desenho, entrada numérica e pós-ajuste (RF-04), Undo/Redo, seleção e primeira peça manifold em 3MF. |
+| Empacotamento | Validação nativa do manifesto e do ZIP construído pelo Blender. O ZIP validado fica disponível como artefato do workflow. |
+
+Uma falha nas verificações impede o empacotamento ou a publicação. Uma tag `vX.Y.Z` deve corresponder à versão do manifesto e apontar para um commit da `main`. Somente o job disparado por uma tag recebe permissão de escrita para criar a GitHub Release com o ZIP validado no mesmo run. Os testes automatizados complementam a avaliação de usabilidade e a homologação de plataformas e backends descritas na §9.3.
+
 ---
 
 ## 10. Roadmap por Fases
@@ -500,6 +514,7 @@ Cenários obrigatórios de regressão:
 | **Fase 2** | **Núcleo 3D (Push-Pull & Bevel)** | Push-Pull (face 2D → sólido, extrusão, recesso, through-cut automático, trava anti-inversão, Nova Seção, repetição por duplo clique) + Chanfro/Filete rápido + Manifold Guard. | Peça funcional completa com recessos, furos passantes e chanfros permanece 100% manifold. |
 | **Fase 3** | **Impressão 3D, UX & MVP v1.0** | Diagnóstico visual (não-manifold, paredes finas, overhangs), auto-reparo 1-clique, exportador STL 1:1 e 3MF em Python puro, Workspace opcional, perfil de atalhos SketchUp, tradução completa PT-BR. | Release `v1.0.0` validada em slicers reais e pronta para empacotamento Extension. |
 | **v1.1** | **Workspace e gestos** | Entrada por workspace optativo, nova cena em milímetros, atalhos locais, câmera e troca de ferramenta com medidas ao vivo. | Jornada da primeira peça avaliada conforme a §9.3. |
+| **v1.1.1** | **CI/CD** | Validação automatizada de regras de produto, viewport, manifesto e distribuição. | A release da tag é publicada com o ZIP validado no mesmo run. |
 | **Fase 4** | **Expansão pós-v1.1** | Arco 2/3 pontos, Cópia linear/radial estilo SketchUp (`*N` / `/N`), Assistente de folga (*Clearance/Tolerance* para encaixes), Booleanas rápidas entre sólidos, Shell/Oco com espessura de parede, Follow-Me. | Expansão incremental sem quebrar compatibilidade do núcleo v1.0. |
 
 ---

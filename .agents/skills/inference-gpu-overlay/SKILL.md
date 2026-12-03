@@ -47,3 +47,4 @@ Procedimento para implementar captura geométrica de baixa latência (`< 16 ms`)
 - Rodar auditoria estática garantindo zero ocorrências de `import bgl` ou `line_width_set`.
 - Testar o parser `vcb.py` em `unittest` cobrindo separadores `.`, `,`, `;`, sufixo `s` e negativos.
 - Verificar no Blender em viewport real se `draw_handler` é removido após `Esc` e troca de ferramenta.
+- Use `tests/headless/test_inference_engine.py` para prioridades, travas e latência. Cubra regressões de teclado, navegação e pós-ajuste em `tests/run_viewport_tests.py`, executado na CI com Xvfb e OpenGL por software.

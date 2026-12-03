@@ -24,6 +24,13 @@ A especificação completa do produto e arquitetura está em [PRD.md](./PRD.md).
 7. **Internacionalização e Licenciamento:** textos-fonte na UI em Inglês (`en_US`) com tradução completa para Português-BR (`pt_BR`) via `bpy.app.translations`. Código sob `GPL-3.0-or-later`.
 8. **Rastreamento de Objetivos:** ao concluir qualquer marco, requisito (`RF-01`–`RF-07`, `RNF-01`–`RNF-06`) ou fase do roadmap, atualizar o checklist de status no [README.md](./README.md).
 
+## Integração e Entrega Contínuas
+
+- Ao alterar comportamento observável, atualize a cobertura correspondente em `tests/unit`, `tests/headless` ou `tests/run_viewport_tests.py`, conforme os critérios do PRD. Use o runner da viewport para regressões de eventos, atalhos e Undo.
+- O [workflow de CI/CD](./.github/workflows/ci-cd.yml) executa as três suítes e valida o ZIP em pull requests para `main`, pushes em `main` e tags de release. Atualize a versão do Blender e o SHA-256 oficial juntos quando mudar a versão homologada.
+- Para uma release autorizada, sincronize o manifesto e a documentação, confira a execução da CI na `main` e publique a tag correspondente ao manifesto. Acompanhe o run da tag até a criação da GitHub Release e verifique o ZIP anexado. Em caso de falha, use os logs para diagnosticar a etapa que falhou.
+- Mantenha as permissões do workflow em leitura para validação. Reserve `contents: write` ao job de publicação disparado pela tag.
+
 ## Skills Especializados do Projeto (`.agents/skills/`)
 
 Consulte e ative o skill correspondente antes de executar tarefas na respectiva área:
