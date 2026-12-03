@@ -11,6 +11,7 @@ class OverlayState:
     """Mutable state drawn by modal operators on top of persistent overlays."""
 
     active: bool = False
+    region_id: int | None = None
     preview_edges: list[tuple[tuple[float, float, float], tuple[float, float, float]]] = field(default_factory=list)
     preview_loop: list[tuple[float, float, float]] = field(default_factory=list)
     preview_fill_tris: list[tuple[float, float, float]] = field(default_factory=list)
@@ -23,6 +24,7 @@ class OverlayState:
     tooltip_text: str = ""
     vcb_text: str = ""
     vcb_error: str = ""
+    instruction: str = ""
     mouse_xy: tuple[float, float] = (0.0, 0.0)
 
 
@@ -287,20 +289,24 @@ class OverlayManager:
         draw_printer_volume(context)
         draw_guides_3d(context)
         draw_diagnostics_overlay(context, self.diagnostics_overlay)
-        if self.state.active:
+        if self._modal_visible(context.region):
             draw_modal_preview_3d(context, self.state)
 
     def _draw_2d_callback(self) -> None:
         import bpy
         from .snap_gizmos import draw_snap_marker_2d
-        from .vcb_hud import draw_tooltip_2d, draw_vcb_hud_2d
+        from .vcb_hud import draw_instruction_2d, draw_tooltip_2d, draw_vcb_hud_2d
 
         context = bpy.context
-        if getattr(context, "region", None) is None or not self.state.active:
+        if not self._modal_visible(context.region):
             return
         draw_snap_marker_2d(context, self.state)
         draw_tooltip_2d(context, self.state)
         draw_vcb_hud_2d(context, self.state)
+        draw_instruction_2d(context, self.state)
+
+    def _modal_visible(self, region) -> bool:
+        return self.state.active and region is not None and self.state.region_id == region.as_pointer()
 
 
 _MANAGER = OverlayManager()

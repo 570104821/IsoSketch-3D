@@ -1,7 +1,7 @@
 # IsoSketch 3D (`isosketch_3d`)
 
 ![Blender](https://img.shields.io/badge/Blender-4.5.17%20LTS-orange)
-![Release](https://img.shields.io/badge/Version-MVP%20v1.0.0-brightgreen)
+![Release](https://img.shields.io/badge/Version-v1.1.0-brightgreen)
 ![License](https://img.shields.io/badge/License-GPL--3.0--or--later-blue)
 
 > 🇺🇸 **English readers:** An international English translation of this README is available at **[README.en.md](./README.en.md)**.
@@ -24,7 +24,7 @@
 
 ### Passo 1 — Obter ou Gerar o Pacote `.zip` da Extensão
 
-Você pode baixar o arquivo `isosketch_3d-1.0.0.zip` na página de **Releases** do repositório ou gerar o pacote localmente a partir do código-fonte usando o próprio Blender:
+As versões publicadas ficam em **Releases**. Para gerar o pacote da versão atual a partir do código-fonte, use o próprio Blender.
 
 #### macOS (Mac Intel / Apple Silicon)
 ```bash
@@ -53,7 +53,7 @@ New-Item -ItemType Directory -Force -Path dist | Out-Null
 ```
 *(Ajuste o caminho do `blender.exe` caso sua instalação do Blender 4.5 LTS esteja em outro diretório ou instalada via Steam/Microsoft Store.)*
 
-Em todas as plataformas, o arquivo instalável será criado em `dist/isosketch_3d-1.0.0.zip`.
+Em todas as plataformas, o arquivo instalável será criado em `dist/isosketch_3d-1.1.0.zip`.
 
 ### Passo 2 — Instalar o `.zip` no Blender (Interface Gráfica)
 
@@ -63,16 +63,28 @@ O processo dentro do Blender é idêntico no **Mac**, **Linux** e **Windows**:
 2. Acesse **Edit > Preferences...** (no macOS, também via **Blender > Settings...** / `Cmd + ,`).
 3. Na barra lateral esquerda das preferências, clique em **Get Extensions**.
 4. Clique no ícone de seta para baixo (**⌄**) no canto superior direito da aba *Get Extensions* e escolha **Install from Disk...**  
-   *(Alternativa rápida: arraste e solte o arquivo `isosketch_3d-1.0.0.zip` diretamente sobre a janela do Blender.)*
-5. Selecione `dist/isosketch_3d-1.0.0.zip` e confirme em **Install from Disk**.
+   *(Alternativa rápida: arraste e solte o arquivo `isosketch_3d-1.1.0.zip` diretamente sobre a janela do Blender.)*
+5. Selecione `dist/isosketch_3d-1.1.0.zip` e confirme em **Install from Disk**.
 6. Certifique-se de que a caixa de seleção ao lado de **IsoSketch 3D** esteja marcada (ativada).
 
 ### Passo 3 — Primeiros Passos na Viewport 3D
 
-1. Pressione **`N`** na *3D Viewport* e abra a aba **IsoSketch 3D**.
-2. Clique em **Setup Millimeters (1:1)** (ou **Create Clean Workspace** para abrir um espaço de trabalho isométrico ortográfico dedicado).
-3. Na barra lateral esquerda (**`T`**), selecione qualquer ferramenta **IsoSketch** (`IsoSelect`, `IsoLine`, `IsoRect`, `IsoCircle`, `IsoOffset`, `IsoPushPull`, `IsoBevel`, `IsoTape`) tanto em *Object Mode* quanto em *Edit Mode*.
-4. *(Opcional)* Em **Preferences > Add-ons / Get Extensions > IsoSketch 3D**, ative **Use SketchUp Keymap** se desejar usar atalhos de tecla única (`L`, `R`, `C`, `F`, `P`, `B`, `T`, `Space`) sem alterar seus atalhos padrão quando desativado.
+1. Na Vista 3D, pressione **`F3`** e execute **Nova cena em milímetros** (*New Millimeter Scene*) para começar com uma cena vazia. Para trabalhar numa cena existente, use **Abrir IsoSketch** (*Open IsoSketch*) e configure os milímetros explicitamente se o painel indicar outra escala.
+2. No workspace **IsoSketch**, pressione **`R`**, clique no primeiro canto, aponte para o canto oposto, digite **`40;30`** e pressione **`Enter`**. Para corrigir o tamanho, digite outro par antes de começar outro desenho.
+3. Pressione **`P`**, clique na face do retângulo, puxe para cima, digite **`15`** e pressione **`Enter`**. Pressione **`C`**, desenhe um círculo de raio **`5`** na face superior e use **`P`** com **`-15`** na face do círculo para abrir o furo.
+4. No painel **IsoSketch 3D**, execute **Analisar Malha** e depois **Exportar para Impressão 3D**. O formato padrão é 3MF em escala 1:1.
+
+Mova o ponteiro com **`O`** pressionada para orbitar, **`H`** para deslocar a vista ou **`Z`** para ajustar o zoom. Use **`Shift+Z`** para enquadrar tudo. Os gestos nativos de mouse e trackpad continuam disponíveis. O controle **Atalhos do SketchUp** no painel ativa ou desativa as teclas do workspace.
+
+### Status da v1.1
+
+- [x] RF-01 — Workspace dedicado, cena vazia em milímetros e comandos locais de câmera.
+- [x] RF-02 — Ativação de ferramentas e seleção por clique.
+- [x] RF-04 — Entrada de medidas com pós-ajuste e transição entre ferramentas.
+- [x] RNF-01 — Benchmark headless de inferência abaixo de 16 ms em 51.200 faces.
+- [x] Primeira peça automatizada — Desenho, furo passante, diagnóstico e exportação 3MF validados na viewport.
+- [ ] Jornada da primeira peça — Teste com usuários conforme o PRD.
+- [ ] Homologação da viewport em outros sistemas e backends gráficos.
 
 ---
 

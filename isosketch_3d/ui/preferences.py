@@ -32,9 +32,9 @@ ROOT_PACKAGE = __name__.rsplit(".", 2)[0]
 _UPDATING_DIAG_PROPS = False
 
 
-def _on_keymap_pref_update(self, _context) -> None:
-    from .. import refresh_optional_keymaps
-    refresh_optional_keymaps(bool(self.use_sketchup_keymap))
+def get_preferences(context):
+    addon = context.preferences.addons.get(ROOT_PACKAGE)
+    return addon.preferences if addon else None
 
 
 def _on_overlay_prop_update(_self, context) -> None:
@@ -221,10 +221,9 @@ class IsoSketchPreferences(AddonPreferences):
     bl_idname = ROOT_PACKAGE
 
     use_sketchup_keymap: BoolProperty(
-        name="Use SketchUp Keymap (IsoSketch Tools)",
-        description="Enable optional SketchUp single-key tool shortcuts (L, R, C, F, P, B, T, Space) in 3D View",
-        default=False,
-        update=_on_keymap_pref_update,
+        name="SketchUp Shortcuts",
+        description="Use SketchUp tool and camera shortcuts in the IsoSketch workspace",
+        default=True,
     )
     snap_radius_scale: FloatProperty(
         name="Snap Radius Scale",

@@ -5,6 +5,10 @@ from __future__ import annotations
 
 from bpy.types import Panel
 
+from ..core.scene_setup import is_isosketch_workspace, is_millimeter_scene
+from .preferences import get_preferences
+from .tools import draw_workspace_tools
+
 
 class VIEW3D_PT_isosketch_main(Panel):
     """Main IsoSketch 3D sidebar panel in the 3D Viewport"""
@@ -25,8 +29,18 @@ class VIEW3D_PT_isosketch_main(Panel):
         # Section 1: Scene & View (RF-01)
         box_scene = layout.box()
         box_scene.label(text="Scene & View", icon="SCENE_DATA")
+        if is_isosketch_workspace(context.workspace):
+            prefs = get_preferences(context)
+            if prefs:
+                box_scene.prop(prefs, "use_sketchup_keymap")
+            if is_millimeter_scene(scene):
+                draw_workspace_tools(box_scene, context)
+            else:
+                box_scene.label(text="Set up millimeters to start modeling.", icon="INFO")
+        else:
+            box_scene.operator("isosketch.create_workspace", icon="WORKSPACE")
+        box_scene.operator("isosketch.new_mm_scene", icon="SCENE_DATA")
         box_scene.operator("isosketch.setup_mm", text="Setup Millimeters (1:1)", icon="DRIVER_DISTANCE")
-        box_scene.operator("isosketch.create_workspace", text="Create Clean Workspace", icon="WORKSPACE")
 
         col_views = box_scene.column(align=True)
         col_views.label(text="Isometric Views")
@@ -64,9 +78,10 @@ class VIEW3D_PT_isosketch_main(Panel):
             box_model.prop(props, "grid_step_mm")
         box_model.prop(props, "default_circle_segments")
 
-        row_tools3d = box_model.row(align=True)
-        row_tools3d.operator("isosketch.push_pull", text="Push-Pull", icon="MOD_SOLIDIFY")
-        row_tools3d.operator("isosketch.bevel", text="Bevel / Chamfer", icon="MOD_BEVEL")
+        if not is_isosketch_workspace(context.workspace):
+            row_tools3d = box_model.row(align=True)
+            row_tools3d.operator("isosketch.push_pull", text="Push-Pull", icon="MOD_SOLIDIFY")
+            row_tools3d.operator("isosketch.bevel", text="Bevel / Chamfer", icon="MOD_BEVEL")
 
         row_guides = box_model.row(align=True)
         row_guides.label(text=f"Active Guides: {len(props.guides)}")

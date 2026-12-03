@@ -6,11 +6,39 @@ from __future__ import annotations
 from .renderer import OverlayState, draw_polyline_2d, draw_rect_2d, get_ui_scale
 
 
+def draw_instruction_2d(context, state: OverlayState) -> None:
+    if not state.instruction:
+        return
+    import blf
+    from bpy.app.translations import pgettext_iface
+
+    scale = get_ui_scale(context)
+    text = pgettext_iface(state.instruction)
+    blf.size(0, int(round(12 * scale)))
+    width, _ = blf.dimensions(0, text)
+    padding = 8 * scale
+    margin = 16 * scale
+    y = 53 * scale
+    available = context.region.width - 2 * margin
+    if available <= 2 * padding:
+        return
+    draw_rect_2d(margin, y, min(width + 2 * padding, available), 24 * scale, (0.12, 0.13, 0.16, 0.88))
+    blf.color(0, 0.96, 0.97, 0.99, 1.0)
+    blf.clipping(0, margin, y, margin + available - padding, y + 24 * scale)
+    blf.enable(0, blf.CLIPPING)
+    try:
+        blf.position(0, margin + padding, y + 7 * scale, 0)
+        blf.draw(0, text)
+    finally:
+        blf.disable(0, blf.CLIPPING)
+
+
 def draw_vcb_hud_2d(context, state: OverlayState) -> None:
     """Draw compact Value Control Box in the bottom-right corner of the 3D viewport."""
     if not state.vcb_text:
         return
     import blf
+    from bpy.app.translations import pgettext_iface
 
     region = getattr(context, "region", None)
     if region is None:
@@ -21,9 +49,10 @@ def draw_vcb_hud_2d(context, state: OverlayState) -> None:
     font_size = int(round(13 * ui_scale))
     blf.size(font_id, font_size)
 
-    display_text = state.vcb_text
+    label, separator, value = state.vcb_text.partition(": ")
+    display_text = f"{pgettext_iface(label)}{separator}{value}"
     if state.vcb_error:
-        display_text = f"{state.vcb_text}  [{state.vcb_error}]"
+        display_text = f"{display_text}  [{pgettext_iface(state.vcb_error)}]"
 
     text_w, text_h = blf.dimensions(font_id, display_text)
     pad_x = 12.0 * ui_scale
@@ -58,6 +87,7 @@ def draw_tooltip_2d(context, state: OverlayState) -> None:
     if not state.tooltip_text:
         return
     import blf
+    from bpy.app.translations import pgettext_iface
 
     region = getattr(context, "region", None)
     if region is None:
@@ -66,7 +96,8 @@ def draw_tooltip_2d(context, state: OverlayState) -> None:
     ui_scale = get_ui_scale(context)
     font_id = 0
     blf.size(font_id, int(round(11 * ui_scale)))
-    text_w, text_h = blf.dimensions(font_id, state.tooltip_text)
+    tooltip = pgettext_iface(state.tooltip_text)
+    text_w, text_h = blf.dimensions(font_id, tooltip)
 
     mx, my = state.mouse_xy
     offset_x = 16.0 * ui_scale
@@ -80,4 +111,4 @@ def draw_tooltip_2d(context, state: OverlayState) -> None:
     draw_rect_2d(bx, by, text_w + pad_x * 2.0, text_h + pad_y * 2.0, (0.08, 0.09, 0.11, 0.80))
     blf.color(font_id, 0.95, 0.96, 0.98, 1.0)
     blf.position(font_id, bx + pad_x, by + pad_y, 0.0)
-    blf.draw(font_id, state.tooltip_text)
+    blf.draw(font_id, tooltip)

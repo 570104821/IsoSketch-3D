@@ -13,12 +13,14 @@ from mathutils import Vector
 
 from ..constants import (
     COLOR_GUIDE_LINE,
+    SNAP_RADIUS_EDGE_PX,
     DEFAULT_CIRCLE_SEGMENTS,
     EPSILON_DIST,
     MAX_CIRCLE_SEGMENTS,
     MIN_CIRCLE_SEGMENTS,
 )
 from ..core.inference import InferenceEngine, SnapResult
+from ..core.scene_setup import is_isosketch_workspace, is_millimeter_scene
 from ..core.solid_manager import (
     add_guide_line,
     commit_bmesh,
@@ -38,6 +40,7 @@ from ..geometry.shapes_2d import (
     offset_face,
 )
 from ..gpu_overlay import get_overlay_manager
+from ..ui.tools import active_tool_id, shortcut_action, shortcuts_enabled
 
 _NAV_PASSTHROUGH_EVENTS = frozenset({
     "MIDDLEMOUSE",
@@ -48,10 +51,23 @@ _NAV_PASSTHROUGH_EVENTS = frozenset({
     "NDOF_MOTION",
     "NDOF_BUTTON_MENU",
 })
+_active_modal = None
+
+
+def clear_active_modal():
+    if _active_modal is not None:
+        _active_modal.cancel(bpy.context)
 
 
 def _dist3(a: Vec3, b: Vec3) -> float:
     return math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2)
+
+
+def _region_contains(region, event) -> bool:
+    return (
+        region.x <= event.mouse_x < region.x + region.width
+        and region.y <= event.mouse_y < region.y + region.height
+    )
 
 
 def _snapshot_object_mesh(obj) -> dict | None:
@@ -115,6 +131,13 @@ class IsoSketchModalBase(Operator):
 
     bl_options = {"REGISTER", "UNDO"}
 
+    @classmethod
+    def poll(cls, context):
+        return _active_modal is None and (
+            not is_isosketch_workspace(context.workspace)
+            or is_millimeter_scene(context.scene)
+        )
+
     def _init_modal_state(self, context, label: str, expect_pair: bool = False) -> None:
         self._engine = InferenceEngine()
         self._vcb = VCBController(label=label, expect_pair=expect_pair)
@@ -123,23 +146,119 @@ class IsoSketchModalBase(Operator):
         self._post_confirm: bool = False
         self._commit_snapshot: dict | None = None
         self._commit_meta: dict = {}
+        self._workspace = context.workspace
+        self._tool_id = active_tool_id(context)
+        slug = self.bl_rna.identifier.removeprefix("ISOSKETCH_OT_")
+        own_tool = f"isosketch_3d.{slug}_{context.mode.lower()}"
+        self._from_tool = self._tool_id == own_tool
+        self._window_region = next(
+            (region for region in context.area.regions if region.type == "WINDOW"), None
+        )
+        self._last_click = None
 
         mgr = get_overlay_manager()
         mgr.ensure_registered()
         mgr.clear_modal_overlay()
         mgr.state.active = True
+        self._region_id = self._window_region.as_pointer() if self._window_region else None
+        mgr.state.region_id = self._region_id
         mgr.state.vcb_text = self._vcb.format_display()
         mgr.tag_redraw_view3d(context)
 
     def _cleanup_modal(self, context) -> None:
+        global _active_modal
+
+        if _active_modal == self:
+            _active_modal = None
         _discard_snapshot(getattr(self, "_commit_snapshot", None))
         self._commit_snapshot = None
         if hasattr(self, "_engine"):
             self._engine.clear_locks()
             self._engine.clear_hover()
         mgr = get_overlay_manager()
-        mgr.clear_modal_overlay()
+        if mgr.state.region_id == self._region_id:
+            mgr.clear_modal_overlay()
         mgr.tag_redraw_view3d(context)
+
+    def cancel(self, context):
+        self._cleanup_modal(context)
+
+    def _start_modal(self, context, event):
+        global _active_modal
+
+        if self._from_tool and event.type == "LEFTMOUSE" and event.value == "PRESS":
+            status = self.modal(context, event)
+            if "RUNNING_MODAL" not in status:
+                return status
+        else:
+            self._update_query(context)
+        context.window_manager.modal_handler_add(self)
+        _active_modal = self
+        return {"RUNNING_MODAL"}
+
+    def _finish_for_handoff(self, context):
+        self._cleanup_modal(context)
+        return {"FINISHED" if self._post_confirm else "CANCELLED", "PASS_THROUGH"}
+
+    def _before_modal_event(self, context, event):
+        if (
+            context.workspace != self._workspace or getattr(context.area, "type", None) != "VIEW_3D"
+            or (self._from_tool and active_tool_id(context) != self._tool_id)
+        ):
+            return self._finish_for_handoff(context)
+
+        if event.value == "PRESS" and event.type == "Z" and (event.oskey or event.ctrl):
+            return self._finish_for_handoff(context)
+
+        region = self._window_region
+        inside = region is None or _region_contains(region, event)
+        if inside:
+            space = context.area.spaces.active
+            # The sidebar and toolbar can overlap the WINDOW region.
+            inside = not any(
+                ((other.type == "UI" and space.show_region_ui)
+                 or (other.type == "TOOLS" and space.show_region_toolbar))
+                and _region_contains(other, event)
+                for other in context.area.regions
+            )
+        if not inside:
+            if event.type in {"LEFTMOUSE", "RIGHTMOUSE"} and event.value == "PRESS":
+                return self._finish_for_handoff(context)
+            return {"PASS_THROUGH"}
+
+        if shortcuts_enabled(context):
+            camera, tool = shortcut_action(event)
+            if camera:
+                return {"PASS_THROUGH"}
+            # A typed C belongs to the current value while entering a unit such as cm.
+            if tool and not (event.type == "C" and self._vcb.has_input):
+                return self._finish_for_handoff(context)
+        if (
+            self._from_tool and self._post_confirm
+            and event.type == "LEFTMOUSE" and event.value == "PRESS"
+        ):
+            return self._finish_for_handoff(context)
+        return None
+
+    def _set_instruction(self, context, active):
+        state = get_overlay_manager().state
+        if not is_isosketch_workspace(context.workspace):
+            return
+        if self._post_confirm:
+            state.instruction = "Type a new measurement and press Enter, or start another action."
+        elif active:
+            state.instruction = self.measure_instruction
+        else:
+            state.instruction = self.start_instruction
+
+    def _is_repeat_click(self, target):
+        now = time.monotonic()
+        last = self._last_click
+        self._last_click = (target, self._mouse_xy, now)
+        return (
+            last is not None and last[0] == target and now - last[2] <= 0.35
+            and math.dist(last[1], self._mouse_xy) <= 5.0
+        )
 
     def _is_nav_event(self, event) -> bool:
         if event.type in _NAV_PASSTHROUGH_EVENTS:
@@ -164,7 +283,9 @@ class IsoSketchModalBase(Operator):
             self._engine.update_axis_lock_key(event.type, ref_edge_dir=ref_dir, ref_face_normal=ref_norm)
             return "AXIS_UPDATE"
 
-        if event.value == "PRESS":
+        if event.value == "PRESS" and not (event.ctrl or event.alt or event.oskey):
+            if event.unicode and event.unicode.isalpha() and not self._vcb.has_input:
+                return None
             res = self._vcb.handle_event(event.type, event.unicode, event.value)
             if res != "IGNORED":
                 return f"VCB_{res}"
@@ -196,16 +317,22 @@ class ISOSKETCH_OT_select(Operator):
     _last_click_time: float = 0.0
     _last_hit_key: tuple | None = None
     _click_streak: int = 0
+    _last_click_position = None
 
     def invoke(self, context, event):
-        from bpy_extras.view3d_utils import region_2d_to_origin_3d, region_2d_to_vector_3d
+        from bpy_extras.view3d_utils import (
+            location_3d_to_region_2d,
+            region_2d_to_origin_3d,
+            region_2d_to_vector_3d,
+        )
+        from mathutils.geometry import intersect_point_line
 
         region = getattr(context, "region", None)
         rv3d = getattr(context, "region_data", None)
         if region is None or rv3d is None:
             return {"CANCELLED"}
 
-        mouse_xy = (float(event.mouse_region_x), float(event.mouse_region_y))
+        mouse_xy = Vector((event.mouse_region_x, event.mouse_region_y))
         ray_origin = region_2d_to_origin_3d(region, rv3d, mouse_xy)
         ray_dir = region_2d_to_vector_3d(region, rv3d, mouse_xy)
         depsgraph = context.evaluated_depsgraph_get()
@@ -214,9 +341,11 @@ class ISOSKETCH_OT_select(Operator):
         best_dist = float("inf")
         best_obj = None
         best_face = -1
-        for obj in context.scene.objects:
-            if obj.type != "MESH" or not obj.visible_get():
-                continue
+        objects = [
+            obj for obj in context.visible_objects if obj.type == "MESH"
+            and (context.mode != "EDIT_MESH" or obj.mode == "EDIT")
+        ]
+        for obj in objects:
             entry = engine.bvh_cache.get_entry(obj, depsgraph=depsgraph)
             if entry is None:
                 continue
@@ -230,28 +359,70 @@ class ISOSKETCH_OT_select(Operator):
                     best_obj = obj
                     best_face = int(face_idx)
 
+        # Test the front face's edges first, including silhouettes and loose
+        # edges when the ray falls just outside a face.
+        best_edge = -1
+        edge_obj = None
+        radius = SNAP_RADIUS_EDGE_PX
+        for obj in ([best_obj] if best_obj is not None else objects):
+            bm, is_edit = open_bmesh(obj)
+            try:
+                if best_face >= 0:
+                    bm.faces.ensure_lookup_table()
+                    edges = bm.faces[best_face].edges if best_face < len(bm.faces) else ()
+                else:
+                    edges = bm.edges
+                bm.edges.index_update()
+                for edge in edges:
+                    if edge.hide:
+                        continue
+                    a, b = (location_3d_to_region_2d(region, rv3d, obj.matrix_world @ v.co) for v in edge.verts)
+                    if a is None or b is None or (a - b).length_squared == 0:
+                        continue
+                    _, factor = intersect_point_line(mouse_xy, a, b)
+                    distance = (mouse_xy - a.lerp(b, max(0.0, min(1.0, factor)))).length
+                    if distance < radius:
+                        radius, best_edge, edge_obj = distance, edge.index, obj
+            finally:
+                if not is_edit:
+                    bm.free()
+        if best_obj is None and edge_obj is not None:
+            best_obj = edge_obj
+
         if best_obj is None:
-            for o in list(context.selected_objects):
-                o.select_set(False)
+            if context.mode == "EDIT_MESH":
+                bpy.ops.mesh.select_all(action="DESELECT")
+            else:
+                for o in context.selected_objects:
+                    o.select_set(False)
             ISOSKETCH_OT_select._click_streak = 0
             ISOSKETCH_OT_select._last_hit_key = None
             return {"FINISHED"}
 
         now = time.monotonic()
-        hit_key = (best_obj.name, best_face)
-        if hit_key == ISOSKETCH_OT_select._last_hit_key and (now - ISOSKETCH_OT_select._last_click_time) <= 0.45:
+        hit_key = (context.window.as_pointer(), context.area.as_pointer(), best_obj.name, best_face, best_edge)
+        last_position = ISOSKETCH_OT_select._last_click_position
+        if (
+            hit_key == ISOSKETCH_OT_select._last_hit_key
+            and now - ISOSKETCH_OT_select._last_click_time <= 0.45
+            and (mouse_xy - last_position).length <= 5.0
+        ):
             ISOSKETCH_OT_select._click_streak = min(3, ISOSKETCH_OT_select._click_streak + 1)
         else:
             ISOSKETCH_OT_select._click_streak = 1
         ISOSKETCH_OT_select._last_click_time = now
         ISOSKETCH_OT_select._last_hit_key = hit_key
+        ISOSKETCH_OT_select._last_click_position = mouse_xy
 
-        for o in list(context.selected_objects):
-            o.select_set(False)
-        best_obj.select_set(True)
+        if context.mode == "OBJECT":
+            for o in context.selected_objects:
+                o.select_set(False)
+            best_obj.select_set(True)
         context.view_layer.objects.active = best_obj
 
-        smart_select_mesh(best_obj, click_count=ISOSKETCH_OT_select._click_streak, face_index=best_face)
+        click_count = ISOSKETCH_OT_select._click_streak
+        face_index = -1 if best_edge >= 0 and click_count == 1 else best_face
+        smart_select_mesh(best_obj, click_count=click_count, face_index=face_index, edge_index=best_edge)
         return {"FINISHED"}
 
 
@@ -259,6 +430,8 @@ class ISOSKETCH_OT_draw_line(IsoSketchModalBase):
     """Draw continuous 2D lines/polylines with coplanar auto-split and live VCB length"""
 
     bl_idname = "isosketch.draw_line"
+    start_instruction = "Click the first point."
+    measure_instruction = "Click the next point or type a length. Enter finishes the line."
     bl_label = "IsoSketch Line / Polyline"
 
     def invoke(self, context, event):
@@ -268,13 +441,11 @@ class ISOSKETCH_OT_draw_line(IsoSketchModalBase):
         self._points: list[Vec3] = []
         self._plane: LocalPlane = LocalPlane.world_xy(0.0)
         self._target_obj = None
-        self._last_click_time: float = 0.0
         self._mouse_xy = (float(event.mouse_region_x), float(event.mouse_region_y))
-        self._update_query(context)
-        context.window_manager.modal_handler_add(self)
-        return {"RUNNING_MODAL"}
+        return self._start_modal(context, event)
 
     def _update_query(self, context) -> None:
+        self._set_instruction(context, bool(self._points))
         anchor = self._points[-1] if self._points else None
         wp = self._plane if self._points else None
         snap = self._engine.query(context, self._mouse_xy, anchor_point=anchor, working_plane=wp)
@@ -307,6 +478,10 @@ class ISOSKETCH_OT_draw_line(IsoSketchModalBase):
         self._engine.bvh_cache.invalidate(obj.name)
 
     def modal(self, context, event):
+        boundary = self._before_modal_event(context, event)
+        if boundary is not None:
+            return boundary
+
         if self._is_nav_event(event):
             return {"PASS_THROUGH"}
 
@@ -363,9 +538,7 @@ class ISOSKETCH_OT_draw_line(IsoSketchModalBase):
             if snap is None:
                 return {"RUNNING_MODAL"}
 
-            now = time.monotonic()
-            is_double_click = (now - self._last_click_time) <= 0.35
-            self._last_click_time = now
+            is_double_click = self._is_repeat_click(None)
 
             if not self._points:
                 self._points.append(snap.point)
@@ -401,6 +574,8 @@ class ISOSKETCH_OT_draw_rect(IsoSketchModalBase):
     """Draw coplanar 2D rectangles (corner-to-corner or centered) with live VCB L,W"""
 
     bl_idname = "isosketch.draw_rect"
+    start_instruction = "Click the first corner."
+    measure_instruction = "Click the opposite corner or type dimensions (e.g. 40;30) and press Enter."
     bl_label = "IsoSketch Rectangle"
 
     def invoke(self, context, event):
@@ -413,11 +588,10 @@ class ISOSKETCH_OT_draw_rect(IsoSketchModalBase):
         self._centered: bool = False
         self._lock_square: bool = False
         self._mouse_xy = (float(event.mouse_region_x), float(event.mouse_region_y))
-        self._update_query(context)
-        context.window_manager.modal_handler_add(self)
-        return {"RUNNING_MODAL"}
+        return self._start_modal(context, event)
 
     def _update_query(self, context) -> None:
+        self._set_instruction(context, self._p1 is not None)
         if self._post_confirm:
             mgr = get_overlay_manager()
             mgr.state.vcb_text = self._vcb.format_display()
@@ -478,6 +652,10 @@ class ISOSKETCH_OT_draw_rect(IsoSketchModalBase):
         self._engine.bvh_cache.invalidate(obj.name)
 
     def modal(self, context, event):
+        boundary = self._before_modal_event(context, event)
+        if boundary is not None:
+            return boundary
+
         if self._is_nav_event(event):
             return {"PASS_THROUGH"}
 
@@ -512,6 +690,11 @@ class ISOSKETCH_OT_draw_rect(IsoSketchModalBase):
                 elif parsed.kind == "scalar":
                     w = h = parsed.values[0]
                 else:
+                    self._update_query(context)
+                    return {"RUNNING_MODAL"}
+
+                if min(abs(w), abs(h)) <= EPSILON_DIST:
+                    self._vcb.state.last_error = "Both dimensions must be nonzero"
                     self._update_query(context)
                     return {"RUNNING_MODAL"}
 
@@ -583,6 +766,8 @@ class ISOSKETCH_OT_draw_circle(IsoSketchModalBase):
     """Draw coplanar circles/regular polygons with configurable sides and live VCB radius/diameter"""
 
     bl_idname = "isosketch.draw_circle"
+    start_instruction = "Click the center."
+    measure_instruction = "Click on the circle or type a measurement and press Enter."
     bl_label = "IsoSketch Circle / Polygon"
 
     def invoke(self, context, event):
@@ -596,11 +781,10 @@ class ISOSKETCH_OT_draw_circle(IsoSketchModalBase):
         self._target_obj = None
         self._diameter_mode: bool = False
         self._mouse_xy = (float(event.mouse_region_x), float(event.mouse_region_y))
-        self._update_query(context)
-        context.window_manager.modal_handler_add(self)
-        return {"RUNNING_MODAL"}
+        return self._start_modal(context, event)
 
     def _update_query(self, context) -> None:
+        self._set_instruction(context, self._center is not None)
         self._vcb.set_label("Diameter" if self._diameter_mode else "Radius")
         if self._post_confirm:
             mgr = get_overlay_manager()
@@ -664,6 +848,10 @@ class ISOSKETCH_OT_draw_circle(IsoSketchModalBase):
         self._engine.bvh_cache.invalidate(obj.name)
 
     def modal(self, context, event):
+        boundary = self._before_modal_event(context, event)
+        if boundary is not None:
+            return boundary
+
         if event.ctrl and event.type in ("WHEELUPMOUSE", "WHEELDOWNMOUSE") and event.value == "PRESS":
             delta = 1 if event.type == "WHEELUPMOUSE" else -1
             self._segments = max(MIN_CIRCLE_SEGMENTS, min(MAX_CIRCLE_SEGMENTS, self._segments + delta))
@@ -760,6 +948,8 @@ class ISOSKETCH_OT_offset(IsoSketchModalBase):
     """Offset a face perimeter inward or outward with auto-split and clamping"""
 
     bl_idname = "isosketch.offset"
+    start_instruction = "Click a face to offset."
+    measure_instruction = "Click to set the offset or type a distance and press Enter."
     bl_label = "IsoSketch Offset"
 
     def invoke(self, context, event):
@@ -770,11 +960,8 @@ class ISOSKETCH_OT_offset(IsoSketchModalBase):
         self._face_index: int = -1
         self._plane: LocalPlane = LocalPlane.world_xy(0.0)
         self._anchor: Vec3 | None = None
-        self._last_click_time: float = 0.0
         self._mouse_xy = (float(event.mouse_region_x), float(event.mouse_region_y))
-        self._update_query(context)
-        context.window_manager.modal_handler_add(self)
-        return {"RUNNING_MODAL"}
+        return self._start_modal(context, event)
 
     def _compute_signed_offset(self, snap: SnapResult) -> float:
         if self._anchor is None:
@@ -789,9 +976,11 @@ class ISOSKETCH_OT_offset(IsoSketchModalBase):
         return dist if d_curr <= d_anchor else -dist
 
     def _update_query(self, context) -> None:
+        self._set_instruction(context, self._anchor is not None)
         if self._post_confirm:
             mgr = get_overlay_manager()
             mgr.state.vcb_text = self._vcb.format_display()
+            mgr.state.vcb_error = self._vcb.state.last_error
             mgr.tag_redraw_view3d(context)
             return
 
@@ -826,6 +1015,10 @@ class ISOSKETCH_OT_offset(IsoSketchModalBase):
         return actual
 
     def modal(self, context, event):
+        boundary = self._before_modal_event(context, event)
+        if boundary is not None:
+            return boundary
+
         if self._is_nav_event(event):
             return {"PASS_THROUGH"}
 
@@ -848,6 +1041,10 @@ class ISOSKETCH_OT_offset(IsoSketchModalBase):
         if action == "VCB_COMMIT":
             parsed = self._vcb.parse(expect_pair=False)
             if parsed.is_valid and parsed.kind == "scalar" and (self._face_index >= 0 or self._post_confirm):
+                if abs(parsed.values[0]) <= EPSILON_DIST:
+                    self._vcb.state.last_error = "Enter a nonzero distance"
+                    self._update_query(context)
+                    return {"RUNNING_MODAL"}
                 obj = self._commit_meta.get("obj", self._target_obj)
                 fidx = self._commit_meta.get("face_index", self._face_index)
                 actual = self._commit_offset(context, obj, fidx, parsed.values[0])
@@ -875,22 +1072,21 @@ class ISOSKETCH_OT_offset(IsoSketchModalBase):
             if snap is None:
                 return {"RUNNING_MODAL"}
 
-            now = time.monotonic()
-            is_double_click = (now - self._last_click_time) <= 0.35
-            self._last_click_time = now
+            target = (snap.hit_object, snap.hit_face_index)
+            is_double_click = self._is_repeat_click(target)
+            last_d = context.scene.isosketch.last_offset_distance
 
             if self._anchor is None:
                 if snap.hit_object is not None and snap.hit_face_index >= 0:
-                    if is_double_click and hasattr(context.scene, "isosketch"):
-                        last_d = float(context.scene.isosketch.last_offset_distance)
-                        self._commit_meta = {"obj": snap.hit_object, "face_index": snap.hit_face_index}
-                        self._commit_offset(context, snap.hit_object, snap.hit_face_index, last_d)
-                        self._post_confirm = True
-                    else:
-                        self._target_obj = snap.hit_object
-                        self._face_index = snap.hit_face_index
-                        self._plane = snap.plane
-                        self._anchor = snap.point
+                    self._target_obj = snap.hit_object
+                    self._face_index = snap.hit_face_index
+                    self._plane = snap.plane
+                    self._anchor = snap.point
+            elif is_double_click and abs(last_d) > EPSILON_DIST:
+                self._commit_meta = {"obj": self._target_obj, "face_index": self._face_index}
+                actual = self._commit_offset(context, self._target_obj, self._face_index, last_d)
+                self._vcb.set_live_text(f"{actual:.2f} mm")
+                self._post_confirm = abs(actual) > EPSILON_DIST
             else:
                 signed_d = self._compute_signed_offset(snap)
                 if abs(signed_d) > EPSILON_DIST:
@@ -908,6 +1104,8 @@ class ISOSKETCH_OT_tape_measure(IsoSketchModalBase):
     """Measure exact millimeter distances and create non-exportable guide lines (RF-05)"""
 
     bl_idname = "isosketch.tape_measure"
+    start_instruction = "Click the first point to measure."
+    measure_instruction = "Click the second point or type a distance and press Enter."
     bl_label = "IsoSketch Tape / Guides"
 
     def invoke(self, context, event):
@@ -918,11 +1116,10 @@ class ISOSKETCH_OT_tape_measure(IsoSketchModalBase):
         self._plane: LocalPlane = LocalPlane.world_xy(0.0)
         self._create_guide: bool = True
         self._mouse_xy = (float(event.mouse_region_x), float(event.mouse_region_y))
-        self._update_query(context)
-        context.window_manager.modal_handler_add(self)
-        return {"RUNNING_MODAL"}
+        return self._start_modal(context, event)
 
     def _update_query(self, context) -> None:
+        self._set_instruction(context, self._p1 is not None)
         wp = self._plane if self._p1 is not None else None
         snap = self._engine.query(context, self._mouse_xy, anchor_point=self._p1, working_plane=wp)
         self._last_snap = snap
@@ -941,6 +1138,10 @@ class ISOSKETCH_OT_tape_measure(IsoSketchModalBase):
         self._sync_overlay_snap(context, snap)
 
     def modal(self, context, event):
+        boundary = self._before_modal_event(context, event)
+        if boundary is not None:
+            return boundary
+
         if self._is_nav_event(event):
             return {"PASS_THROUGH"}
 

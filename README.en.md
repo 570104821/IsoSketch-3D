@@ -1,7 +1,7 @@
 # IsoSketch 3D (`isosketch_3d`)
 
 ![Blender](https://img.shields.io/badge/Blender-4.5.17%20LTS-orange)
-![Release](https://img.shields.io/badge/Version-MVP%20v1.0.0-brightgreen)
+![Release](https://img.shields.io/badge/Version-v1.1.0-brightgreen)
 ![License](https://img.shields.io/badge/License-GPL--3.0--or--later-blue)
 
 > 🇧🇷 **Leitores em Português:** A versão principal deste documento em Português-BR está disponível em **[README.md](./README.md)**.
@@ -24,7 +24,7 @@
 
 ### Step 1 — Obtain or Build the Extension `.zip` Package
 
-You can download `isosketch_3d-1.0.0.zip` from the repository **Releases** page, or build it directly from source using Blender's built-in extension CLI:
+Published versions are available under **Releases**. Use Blender's extension CLI to build the current version from source.
 
 #### macOS (Intel Mac / Apple Silicon)
 ```bash
@@ -53,7 +53,7 @@ New-Item -ItemType Directory -Force -Path dist | Out-Null
 ```
 *(Adjust the path to `blender.exe` if your Blender 4.5 LTS installation is located elsewhere or installed via Steam/Microsoft Store.)*
 
-On all platforms, the installable package will be created at `dist/isosketch_3d-1.0.0.zip`.
+On all platforms, the installable package will be created at `dist/isosketch_3d-1.1.0.zip`.
 
 ### Step 2 — Install the `.zip` in Blender (GUI)
 
@@ -63,16 +63,18 @@ The installation flow inside Blender is identical on **macOS**, **Linux**, and *
 2. Open **Edit > Preferences...** (on macOS, also via **Blender > Settings...** / `Cmd + ,`).
 3. In the left sidebar of Preferences, select **Get Extensions**.
 4. Click the downward arrow icon (**⌄**) in the top-right corner of the *Get Extensions* panel and choose **Install from Disk...**  
-   *(Quick alternative: drag and drop `isosketch_3d-1.0.0.zip` directly onto the Blender window.)*
-5. Select `dist/isosketch_3d-1.0.0.zip` and confirm with **Install from Disk**.
+   *(Quick alternative: drag and drop `isosketch_3d-1.1.0.zip` directly onto the Blender window.)*
+5. Select `dist/isosketch_3d-1.1.0.zip` and confirm with **Install from Disk**.
 6. Make sure the checkbox next to **IsoSketch 3D** is checked (enabled).
 
 ### Step 3 — Getting Started in the 3D Viewport
 
-1. Press **`N`** in the *3D Viewport* and open the **IsoSketch 3D** tab.
-2. Click **Setup Millimeters (1:1)** (or **Create Clean Workspace** to open a dedicated orthographic isometric workspace).
-3. On the left toolbar (**`T`**), pick any **IsoSketch** tool (`IsoSelect`, `IsoLine`, `IsoRect`, `IsoCircle`, `IsoOffset`, `IsoPushPull`, `IsoBevel`, `IsoTape`) seamlessly in either *Object Mode* or *Edit Mode*.
-4. *(Optional)* Under **Preferences > Get Extensions / Add-ons > IsoSketch 3D**, toggle **Use SketchUp Keymap** if you want single-key shortcuts (`L`, `R`, `C`, `F`, `P`, `B`, `T`, `Space`) — Blender's default shortcuts remain completely untouched when disabled.
+1. In the 3D Viewport, use **`F3`** and run **New Millimeter Scene** to start with an empty scene. To work in the current scene, choose **Open IsoSketch** and set up millimeters if the panel flags a different scene scale.
+2. In **IsoSketch**, press **`R`**, click the first corner, point toward the opposite corner, type **`40;30`**, and press **`Enter`**. To adjust the rectangle, type a new pair before starting another drawing.
+3. Press **`P`**, click the rectangle face, pull up, type **`15`**, and press **`Enter`**. Use **`C`** to draw a circle on the top face with a radius of **`5`**. Use **`P`** on the circle face and enter **`-15`** to cut through the part.
+4. In the **IsoSketch 3D** panel, run **Run Diagnostics**, then select **Export for 3D Printing**. The default format is 3MF at 1:1 scale.
+
+Hold **`O`** while moving the pointer to orbit, **`H`** to pan, or **`Z`** to zoom. Press **`Shift+Z`** to frame the model. Blender's mouse and trackpad gestures remain available. Toggle **SketchUp Shortcuts** in the panel to change the workspace's shortcut profile.
 
 ---
 

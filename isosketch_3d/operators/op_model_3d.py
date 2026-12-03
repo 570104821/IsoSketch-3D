@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import math
-import time
 
 import bmesh
 import bpy
@@ -77,6 +76,8 @@ class ISOSKETCH_OT_push_pull(IsoSketchModalBase):
     """Extrude, recess, or cut through solid faces along their normal (RF-06.1)"""
 
     bl_idname = "isosketch.push_pull"
+    start_instruction = "Click a face to push or pull."
+    measure_instruction = "Click to set the depth or type a distance and press Enter."
     bl_label = "IsoSketch Push-Pull"
 
     def invoke(self, context, event):
@@ -92,11 +93,8 @@ class ISOSKETCH_OT_push_pull(IsoSketchModalBase):
         self._new_section: bool = False
         self._current_dist: float = 0.0
         self._dragging: bool = False
-        self._last_click_time: float = 0.0
         self._mouse_xy = (float(event.mouse_region_x), float(event.mouse_region_y))
-        self._update_query(context)
-        context.window_manager.modal_handler_add(self)
-        return {"RUNNING_MODAL"}
+        return self._start_modal(context, event)
 
     def _inspect_face(self, obj, face_idx: int) -> bool:
         if obj is None or obj.type != "MESH" or face_idx < 0:
@@ -156,6 +154,7 @@ class ISOSKETCH_OT_push_pull(IsoSketchModalBase):
         return float(delta.dot(self._face_normal_world))
 
     def _update_query(self, context) -> None:
+        self._set_instruction(context, self._dragging)
         mgr = get_overlay_manager()
         st = mgr.state
         lbl = "Distance [New Section]" if self._new_section else "Distance"
@@ -262,6 +261,10 @@ class ISOSKETCH_OT_push_pull(IsoSketchModalBase):
         return actual
 
     def modal(self, context, event):
+        boundary = self._before_modal_event(context, event)
+        if boundary is not None:
+            return boundary
+
         if self._is_nav_event(event):
             return {"PASS_THROUGH"}
 
@@ -291,6 +294,10 @@ class ISOSKETCH_OT_push_pull(IsoSketchModalBase):
             parsed = self._vcb.parse(expect_pair=False)
             if parsed.is_valid and parsed.kind == "scalar" and (self._dragging or self._post_confirm):
                 dist = float(parsed.values[0])
+                if abs(dist) <= EPSILON_DIST:
+                    self._vcb.state.last_error = "Enter a nonzero distance"
+                    self._update_query(context)
+                    return {"RUNNING_MODAL"}
                 if not self._post_confirm and self._current_dist < -EPSILON_DIST and dist > 0.0:
                     # Keep inward direction if user dragged inward and typed positive magnitude
                     dist = -dist
@@ -323,23 +330,20 @@ class ISOSKETCH_OT_push_pull(IsoSketchModalBase):
             if snap is None:
                 return {"RUNNING_MODAL"}
 
-            now = time.monotonic()
-            is_double_click = (now - self._last_click_time) <= 0.35
-            self._last_click_time = now
+            is_double_click = self._is_repeat_click((snap.hit_object, snap.hit_face_index))
+            last_d = context.scene.isosketch.last_push_pull_distance
 
             if not self._dragging:
-                if snap.hit_object is not None and snap.hit_face_index >= 0:
-                    if is_double_click and hasattr(context.scene, "isosketch"):
-                        last_d = float(context.scene.isosketch.last_push_pull_distance)
-                        if abs(last_d) > EPSILON_DIST:
-                            self._commit_meta = {"obj": snap.hit_object, "face_index": snap.hit_face_index}
-                            actual = self._commit_push_pull(context, snap.hit_object, snap.hit_face_index, last_d)
-                            self._vcb.set_live_text(f"{(actual or 0.0):.2f} mm")
-                            self._post_confirm = True
-                    elif self._inspect_face(snap.hit_object, snap.hit_face_index):
-                        self._target_obj = snap.hit_object
-                        self._face_index = snap.hit_face_index
-                        self._dragging = True
+                if self._inspect_face(snap.hit_object, snap.hit_face_index):
+                    self._target_obj = snap.hit_object
+                    self._face_index = snap.hit_face_index
+                    self._dragging = True
+            elif is_double_click and abs(last_d) > EPSILON_DIST:
+                self._commit_meta = {"obj": self._target_obj, "face_index": self._face_index}
+                actual = self._commit_push_pull(context, self._target_obj, self._face_index, last_d)
+                self._vcb.set_live_text(f"{actual:.2f} mm")
+                self._post_confirm = abs(actual) > EPSILON_DIST
+                self._dragging = not self._post_confirm
             else:
                 if abs(self._current_dist) > EPSILON_DIST:
                     self._commit_meta = {"obj": self._target_obj, "face_index": self._face_index}
@@ -357,6 +361,8 @@ class ISOSKETCH_OT_bevel(IsoSketchModalBase):
     """Interactive 45-degree Chamfer and rounded Fillet Bevel for 3D printing (RF-06.2)"""
 
     bl_idname = "isosketch.bevel"
+    start_instruction = "Click an edge or face to bevel."
+    measure_instruction = "Click to set the bevel or type a width and press Enter."
     bl_label = "IsoSketch Bevel / Chamfer"
 
     def invoke(self, context, event):
@@ -375,9 +381,7 @@ class ISOSKETCH_OT_bevel(IsoSketchModalBase):
         self._current_offset: float = 0.0
         self._dragging: bool = False
         self._mouse_xy = (float(event.mouse_region_x), float(event.mouse_region_y))
-        self._update_query(context)
-        context.window_manager.modal_handler_add(self)
-        return {"RUNNING_MODAL"}
+        return self._start_modal(context, event)
 
     def _is_nav_event(self, event) -> bool:
         if event.type in ("WHEELUPMOUSE", "WHEELDOWNMOUSE") and (self._dragging or self._post_confirm):
@@ -421,6 +425,7 @@ class ISOSKETCH_OT_bevel(IsoSketchModalBase):
                 bm.free()
 
     def _update_query(self, context) -> None:
+        self._set_instruction(context, self._dragging)
         mode_lbl = "Chamfer 45°" if self._segments == 1 else "Fillet"
         self._vcb.set_label(mode_lbl)
         mgr = get_overlay_manager()
@@ -482,6 +487,10 @@ class ISOSKETCH_OT_bevel(IsoSketchModalBase):
         return actual
 
     def modal(self, context, event):
+        boundary = self._before_modal_event(context, event)
+        if boundary is not None:
+            return boundary
+
         if (self._dragging or self._post_confirm) and event.type in ("WHEELUPMOUSE", "WHEELDOWNMOUSE") and event.value == "PRESS":
             delta = 1 if event.type == "WHEELUPMOUSE" else -1
             self._segments = max(MIN_BEVEL_SEGMENTS, min(MAX_BEVEL_SEGMENTS, self._segments + delta))

@@ -647,47 +647,60 @@ class InferenceEngine:
         # --- Priority 2: INTERSECTION (11 px, edge x edge / guide x edge / guide x guide) ---
         best_int_px = SNAP_RADIUS_INTERSECTION_PX * snap_scale
         best_int: Vec3 | None = None
-        # Check intersections among local edges & guides (small local list)
-        all_local_lines: list[tuple[Vec3, Vec3, bool]] = [
-            (p0, p1, True) for (_, _, _, p0, p1) in candidate_edges[:48]
-        ] + [(ga, gb, False) for (ga, gb) in guide_segments]
+        # An endpoint always wins, so there is no need to test every line pair.
+        if best_ep is None:
+            # A finite edge whose projected bounds miss the capture area
+            # cannot contribute a visible intersection. Keep clipped edges.
+            all_local_lines: list[tuple[Vec3, Vec3, bool]] = []
+            x, y = mouse_xy
+            radius = best_int_px
+            for _, _, _, p0, p1 in candidate_edges[:48]:
+                a = project_2d_fn(p0)
+                b = project_2d_fn(p1)
+                if a is not None and b is not None and (
+                    max(a[0], b[0]) < x - radius or min(a[0], b[0]) > x + radius
+                    or max(a[1], b[1]) < y - radius or min(a[1], b[1]) > y + radius
+                ):
+                    continue
+                all_local_lines.append((p0, p1, True))
+            all_local_lines.extend((ga, gb, False) for ga, gb in guide_segments)
 
-        for i in range(len(all_local_lines)):
-            a1, a2, is_seg_a = all_local_lines[i]
-            da = (a2[0] - a1[0], a2[1] - a1[1], a2[2] - a1[2])
-            if _dot3(da, da) <= 1e-12:
-                continue
-            for j in range(i + 1, len(all_local_lines)):
-                b1, b2, is_seg_b = all_local_lines[j]
-                # Skip edges sharing an endpoint
-                if is_seg_a and is_seg_b:
-                    if (
-                        _dist3(a1, b1) <= EPSILON_DIST
-                        or _dist3(a1, b2) <= EPSILON_DIST
-                        or _dist3(a2, b1) <= EPSILON_DIST
-                        or _dist3(a2, b2) <= EPSILON_DIST
-                    ):
-                        continue
-                db = (b2[0] - b1[0], b2[1] - b1[1], b2[2] - b1[2])
-                if _dot3(db, db) <= 1e-12:
+            for i in range(len(all_local_lines)):
+                a1, a2, is_seg_a = all_local_lines[i]
+                da = (a2[0] - a1[0], a2[1] - a1[1], a2[2] - a1[2])
+                if _dot3(da, da) <= 1e-12:
                     continue
-                res = _closest_points_between_lines_3d(a1, _normalize3(da), b1, _normalize3(db))
-                if res is None or res[2] > EPSILON_DIST * 10.0:
-                    continue
-                q = (0.5 * (res[0][0] + res[1][0]), 0.5 * (res[0][1] + res[1][1]), 0.5 * (res[0][2] + res[1][2]))
-                # Ensure point lies on finite segment(s)
-                if is_seg_a:
-                    ca, _ = _closest_point_on_segment_3d(q, a1, a2)
-                    if _dist3(ca, q) > EPSILON_DIST * 10.0:
+                for j in range(i + 1, len(all_local_lines)):
+                    b1, b2, is_seg_b = all_local_lines[j]
+                    # Skip edges sharing an endpoint
+                    if is_seg_a and is_seg_b:
+                        if (
+                            _dist3(a1, b1) <= EPSILON_DIST
+                            or _dist3(a1, b2) <= EPSILON_DIST
+                            or _dist3(a2, b1) <= EPSILON_DIST
+                            or _dist3(a2, b2) <= EPSILON_DIST
+                        ):
+                            continue
+                    db = (b2[0] - b1[0], b2[1] - b1[1], b2[2] - b1[2])
+                    if _dot3(db, db) <= 1e-12:
                         continue
-                if is_seg_b:
-                    cb, _ = _closest_point_on_segment_3d(q, b1, b2)
-                    if _dist3(cb, q) > EPSILON_DIST * 10.0:
+                    res = _closest_points_between_lines_3d(a1, _normalize3(da), b1, _normalize3(db))
+                    if res is None or res[2] > EPSILON_DIST * 10.0:
                         continue
-                d_px = screen_dist_px(q)
-                if d_px <= best_int_px:
-                    best_int_px = d_px
-                    best_int = q
+                    q = (0.5 * (res[0][0] + res[1][0]), 0.5 * (res[0][1] + res[1][1]), 0.5 * (res[0][2] + res[1][2]))
+                    # Ensure point lies on finite segment(s)
+                    if is_seg_a:
+                        ca, _ = _closest_point_on_segment_3d(q, a1, a2)
+                        if _dist3(ca, q) > EPSILON_DIST * 10.0:
+                            continue
+                    if is_seg_b:
+                        cb, _ = _closest_point_on_segment_3d(q, b1, b2)
+                        if _dist3(cb, q) > EPSILON_DIST * 10.0:
+                            continue
+                    d_px = screen_dist_px(q)
+                    if d_px <= best_int_px:
+                        best_int_px = d_px
+                        best_int = q
 
         # --- Priority 3: CIRCLE_CENTER (11 px) ---
         best_cc_px = SNAP_RADIUS_CIRCLE_CENTER_PX * snap_scale

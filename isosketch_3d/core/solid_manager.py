@@ -113,6 +113,8 @@ def smart_select_mesh(
     bm.faces.ensure_lookup_table()
 
     # Clear existing selection
+    bm.select_history.clear()
+    bm.faces.active = None
     for f in bm.faces:
         f.select = False
     for e in bm.edges:
@@ -139,11 +141,11 @@ def smart_select_mesh(
 
     if clicks == 1:
         if target_face is not None:
-            target_face.select = True
+            target_face.select_set(True)
             bm.faces.active = target_face
             selected_faces = 1
         elif target_edge is not None:
-            target_edge.select = True
+            target_edge.select_set(True)
             selected_edges = 1
     elif clicks == 2:
         if target_face is not None:

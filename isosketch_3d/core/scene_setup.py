@@ -52,18 +52,38 @@ def get_view_preset_quaternion(preset: str) -> tuple[float, float, float, float]
     return _euler_xyz_to_quaternion_tuple(rx, ry, rz)
 
 
-def setup_millimeters_scene(context) -> dict[str, float | str | int]:
-    """Configure the active scene and any 3D Viewports to 1:1 millimeters (RF-01.1)."""
-    scene = context.scene
+def is_millimeter_scene(scene) -> bool:
+    unit = scene.unit_settings
+    return (
+        unit.system == "METRIC"
+        and unit.length_unit == "MILLIMETERS"
+        and math.isclose(unit.scale_length, 0.001, rel_tol=1e-6)
+    )
+
+
+def configure_millimeter_units(scene) -> None:
     unit = scene.unit_settings
     unit.system = "METRIC"
     unit.length_unit = "MILLIMETERS"
     unit.scale_length = 0.001
 
+
+def _configure_millimeter_view(space) -> None:
+    space.clip_start = 0.1
+    space.clip_end = 10000.0
+    space.overlay.grid_scale = 1.0
+    space.overlay.grid_subdivisions = 10
+
+
+def setup_millimeters_scene(context, *, current_view_only=False) -> dict[str, float | str | int]:
+    """Configure the active scene and its modeling views to 1:1 millimeters."""
+    configure_millimeter_units(context.scene)
+    unit = context.scene.unit_settings
     updated_spaces = 0
     window_manager = getattr(context, "window_manager", None)
     if window_manager is not None:
-        for window in window_manager.windows:
+        windows = (context.window,) if current_view_only else window_manager.windows
+        for window in windows:
             screen = getattr(window, "screen", None)
             if screen is None:
                 continue
@@ -73,12 +93,7 @@ def setup_millimeters_scene(context) -> dict[str, float | str | int]:
                 for space in area.spaces:
                     if space.type != "VIEW_3D":
                         continue
-                    space.clip_start = 0.1
-                    space.clip_end = 10000.0
-                    overlay = getattr(space, "overlay", None)
-                    if overlay is not None:
-                        overlay.grid_scale = 1.0
-                        overlay.grid_subdivisions = 10
+                    _configure_millimeter_view(space)
                     updated_spaces += 1
 
     return {
@@ -147,35 +162,103 @@ def get_printer_volume_dimensions(scene) -> tuple[float, float, float]:
     )
 
 
-def create_clean_workspace(context) -> str:
-    """Create or activate a focused IsoSketch workspace without mutating Layout."""
+_WORKSPACE_MARKER = "isosketch_modeling_workspace"
+_PENDING_SIDEBARS = {}
+
+
+def is_isosketch_workspace(workspace) -> bool:
+    return workspace is not None and bool(workspace.get(_WORKSPACE_MARKER))
+
+
+def open_isosketch_workspace(context):
+    """Configure the duplicate before Blender processes the workspace change."""
     import bpy
 
-    existing = bpy.data.workspaces.get(WORKSPACE_NAME)
-    if existing is None:
-        src_ws = context.workspace
-        if src_ws is not None:
-            # Duplicate current workspace safely via copy() when supported or operator fallback
-            try:
-                bpy.ops.workspace.duplicate()
-                new_ws = context.workspace
-                if new_ws is not None and new_ws != src_ws:
-                    new_ws.name = WORKSPACE_NAME
-                    existing = new_ws
-            except Exception:
-                existing = None
-
-    if existing is not None and getattr(context, "window", None) is not None:
+    existing = next((ws for ws in bpy.data.workspaces if is_isosketch_workspace(ws)), None)
+    if existing is not None:
         context.window.workspace = existing
-        for area in existing.screens[0].areas:
-            if area.type == "VIEW_3D":
-                for space in area.spaces:
-                    if space.type == "VIEW_3D":
-                        space.show_region_toolbar = True
-                        space.show_region_ui = True
-                        if space.region_3d is not None:
-                            space.region_3d.view_perspective = "ORTHO"
-                break
-        return existing.name
+        _schedule_sidebar_focus(context.window, existing)
+        return existing
 
-    return context.workspace.name if getattr(context, "workspace", None) else WORKSPACE_NAME
+    # v1.0 named its workspace IsoSketch, with no persistent marker.
+    workspace = bpy.data.workspaces.get(WORKSPACE_NAME)
+    if workspace is not None and not any(
+        area.type == "VIEW_3D" for screen in workspace.screens for area in screen.areas
+    ):
+        workspace = None
+    if workspace is None:
+        before = set(bpy.data.workspaces)
+        if "FINISHED" not in bpy.ops.workspace.duplicate():
+            return None
+        workspace = next((ws for ws in bpy.data.workspaces if ws not in before), None)
+        if workspace is None:
+            return None
+        workspace.name = WORKSPACE_NAME
+
+    workspace[_WORKSPACE_MARKER] = True
+    workspace.use_pin_scene = False
+    configure_workspace_views(workspace, context.scene)
+    context.window.workspace = workspace
+    _schedule_sidebar_focus(context.window, workspace)
+    return workspace
+
+
+def configure_workspace_views(workspace, scene) -> None:
+    quaternion = get_view_preset_quaternion("ISO_SE")
+    for screen in workspace.screens:
+        for area in screen.areas:
+            if area.type != "VIEW_3D":
+                continue
+            space = area.spaces.active
+            space.show_region_toolbar = True
+            space.show_region_ui = True
+            region = space.region_3d
+            region.view_perspective = "ORTHO"
+            region.view_rotation = quaternion
+            if not scene.objects:
+                region.view_location = (0.0, 0.0, 0.0)
+                region.view_distance = 150.0
+            _configure_millimeter_view(space)
+
+
+def _schedule_sidebar_focus(window, workspace):
+    import bpy
+
+    if bpy.app.background:
+        return
+    # Blender populates the sidebar's categories after the workspace is drawn.
+    _PENDING_SIDEBARS[window.as_pointer()] = (workspace, 10)
+    if not bpy.app.timers.is_registered(_focus_workspace_sidebar):
+        bpy.app.timers.register(_focus_workspace_sidebar, first_interval=0.1)
+
+
+def _focus_workspace_sidebar():
+    import bpy
+
+    windows = {window.as_pointer(): window for window in bpy.context.window_manager.windows}
+    for pointer, (workspace, remaining) in list(_PENDING_SIDEBARS.items()):
+        window = windows.get(pointer)
+        if window is None or remaining == 0:
+            del _PENDING_SIDEBARS[pointer]
+            continue
+        _PENDING_SIDEBARS[pointer] = (workspace, remaining - 1)
+        if window.workspace != workspace:
+            continue
+        for area in window.screen.areas:
+            if area.type != "VIEW_3D":
+                continue
+            sidebar = next((region for region in area.regions if region.type == "UI"), None)
+            if sidebar is not None and not sidebar.is_property_readonly("active_panel_category"):
+                sidebar.active_panel_category = "IsoSketch 3D"
+                sidebar.tag_redraw()
+                del _PENDING_SIDEBARS[pointer]
+                break
+    return 0.1 if _PENDING_SIDEBARS else None
+
+
+def cancel_sidebar_focus():
+    import bpy
+
+    if bpy.app.timers.is_registered(_focus_workspace_sidebar):
+        bpy.app.timers.unregister(_focus_workspace_sidebar)
+    _PENDING_SIDEBARS.clear()

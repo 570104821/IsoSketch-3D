@@ -3,8 +3,8 @@
 **Produto:** IsoSketch 3D (Extensão para Blender)  
 **Identificador da Extensão:** `isosketch_3d`  
 **Versão Alvo do Blender:** `4.5.17 LTS` (`blender_version_min = "4.5.0"`)  
-**Versão do Documento:** `1.0.0`  
-**Data:** 2026-11-30  
+**Versão do Documento:** `1.1.0`\
+**Data:** 2026-12-02\
 **Licença Prevista:** `SPDX:GPL-3.0-or-later`  
 **Idioma da Interface:** Inglês (padrão) + Português-BR completo (`bpy.app.translations`)
 
@@ -53,7 +53,9 @@ Entregar, dentro do **Blender 4.5.17 LTS**, uma experiência nativa de **modelag
 3. **Fidelidade de escala 1:1:** eliminar erros de escala `1000×` ou `0.001×` na exportação para `.stl` e `.3mf`.
 4. **Experiência fluida em 60 FPS:** manter o motor de inferência (`BVHTree`) e o overlay `gpu` responsivos durante o movimento do mouse.
 
-### 2.2 Métricas de Sucesso (KPIs Técnicos)
+### 2.2 Métricas de Sucesso
+
+A v1.1 prioriza a primeira peça funcional de quem conhece SketchUp e está começando no Blender. Em uma sessão com seis pessoas desse perfil, pelo menos cinco devem concluir a jornada da §9.3 em até dez minutos, usando o desenho cotado e o enunciado da tarefa. Registrar tempo, trocas manuais de modo e pontos de abandono. A meta original de três minutos na tarefa do MVP continua como referência para usuários experientes.
 
 | Métrica | Meta MVP v1.0 | Forma de Medição |
 | :--- | :--- | :--- |
@@ -85,9 +87,11 @@ Para manter o núcleo estável, leve e previsível, os seguintes itens estão **
 2. **Clara, Usuária de Blender para Peças Funcionais (Persona Secundária)**
    - **Contexto:** já domina navegação básica no Blender 4.5 LTS, mas perde tempo configurando unidades em milímetros, aplicando escalas e limpando vértices duplicados antes de exportar para o OrcaSlicer/Bambu Studio.
    - **Dores:** não quer perder os atalhos nativos do Blender, mas deseja ferramentas modais rápidas estilo CAD direto na *WorkSpaceTool* e diagnóstico imediato de espessura de parede e *overhangs*.
-   - **Expectativa:** manter os atalhos padrão do Blender (ativando o keymap estilo SketchUp apenas se desejar), isolar peças como novos sólidos e exportar em `.3mf` com 1 clique.
+   - **Expectativa:** manter os atalhos padrão do Blender fora do workspace IsoSketch e poder desligar o perfil de atalhos nesse workspace, isolar peças como novos sólidos e exportar em `.3mf` com 1 clique.
 
 ### 3.2 Jornada Ponta a Ponta do Usuário
+
+Na Vista 3D, **Nova cena em milímetros** cria uma cena vazia e abre o workspace IsoSketch. **Abrir IsoSketch** mantém a cena atual. Dentro do workspace, o usuário escolhe a ferramenta pela barra ou por atalho, clica na geometria e digita medidas quando precisa de precisão. A instrução na viewport muda com a etapa ativa.
 
 ```mermaid
 flowchart LR
@@ -113,6 +117,8 @@ flowchart LR
 | `RF-01.3` | **Guia Visual do Volume da Impressora** | Overlay GPU opcional (não exportável, não selecionável) exibindo a caixa delimitadora da mesa de impressão centrada em `(0, 0, 0)` ou a partir da origem. Presets embutidos: `180×180×180 mm` (A1 Mini), `220×220×250 mm` (Ender-3), `256×256×256 mm` (Bambu X1/P1/A1) e dimensões `X/Y/Z` customizáveis. |
 
 **Critérios de Aceite (`RF-01`):**
+- **Abrir IsoSketch** reutiliza o workspace dedicado e preserva unidades e objetos da cena atual. Uma cena em outra escala exige a ação explícita **Configurar Milímetros** para modelar no workspace.
+- **Nova cena em milímetros** abre uma cena vazia calibrada em 1:1, com a cena original disponível no seletor de cenas. A vista começa em isometria ortográfica, com a barra e o painel IsoSketch visíveis.
 - Ao acionar o Setup em `mm`, um cubo criado com dimensões `20 × 20 × 20` exibe exatamente `20 mm` no painel *Item > Dimensions* e ocupa 2 células principais de `10 mm` no grid.
 - A vista isométrica coloca o viewport em modo `'ORTHO'` sem distorção perspectiva e sem *clipping* ao aproximar detalhes de `0.5 mm`.
 - A caixa visual da impressora nunca aparece na lista de objetos exportáveis em STL/3MF.
@@ -130,6 +136,7 @@ flowchart LR
 | `RF-02.3` | **Seleção Inteligente Estilo SketchUp** | Ferramenta de seleção integrada suportando: **1 clique** seleciona face ou aresta; **2 cliques** na face seleciona face + arestas de contorno; **3 cliques** seleciona toda a ilha conectada (*linked shell*). |
 
 **Critérios de Aceite (`RF-02`):**
+- Um clique sobre uma aresta seleciona a aresta, e um clique no interior de uma face seleciona a face. Dois cliques na mesma face selecionam também seu contorno. Três selecionam a ilha conectada.
 - Em uma cena vazia, selecionar a ferramenta Retângulo e desenhar no plano `Z=0` cria um objeto Mesh válido sem exigir que o usuário crie um cubo antes ou mude de modo manualmente.
 - Acionar "Novo Sólido" garante que um suporte desenhado encostado em uma caixa existente permaneça um objeto independente na *Outliner*, podendo ser movido ou ocultado separadamente.
 
@@ -176,7 +183,9 @@ flowchart LR
 | `RF-04.3` | **Edição Pós-Confirmação Imediata** | Assim como no SketchUp, imediatamente após finalizar um Retângulo, Círculo, Offset ou Push-Pull por clique, o operador mantém uma janela de "pós-ajuste" até que outra ferramenta seja acionada ou um novo clique comece outra geometria: digitar um novo valor + `Enter` redimensiona a operação recém-executada sem precisar dar `Ctrl+Z`. |
 
 **Critérios de Aceite (`RF-04`):**
-- Desenhar um retângulo arrastando em qualquer direção, digitar `40;25` (ou `40,25`) e pressionar `Enter` cria exatamente um retângulo de `40.000 mm × 25.000 mm` mantendo o quadrante da direção do mouse.
+- O primeiro clique na geometria inicia a ferramenta ativa. Um clique de confirmação ou uma medida seguida de `Enter` aplica a operação. Trocar de ferramenta descarta a prévia em curso e conserva a última operação confirmada.
+- O próximo desenho e a troca de ferramenta encerram o pós-ajuste. Uma operação e todos os seus pós-ajustes ocupam um único passo da pilha de Undo.
+- Desenhar um retângulo arrastando em qualquer direção, digitar `40;25` (ou `40,25`) e pressionar `Enter` cria exatamente um retângulo de `40.000 mm × 25.000 mm` mantendo o quadrante da direção do mouse. Com vírgulas decimais, separe os dois valores com ponto e vírgula, como em `40,5;25,2`.
 - Pressionar `Esc` limpa apenas o buffer do VCB se houver texto digitado; um segundo `Esc` cancela a operação atual.
 
 ---
@@ -266,7 +275,7 @@ Operador interativo em arestas ou contorno de face focado em acabamento e imprim
      7. Chanfro / Filete (Bevel)
      8. Trena / Guias
 2. **Painel Lateral Direito (`N-Panel` → Aba `IsoSketch 3D`):**
-   - **Seção 1 — Cena & Vista:** Setup `mm` (1-clique), Botões de Vista (Iso NE/NO/SE/SO, Topo, Frente, Direita), Volume da Impressora (Preset + toggle visibilidade), botão "Configurar Workspace Limpo".
+   - **Seção 1 — Cena & Vista:** Setup `mm` (1-clique), Botões de Vista (Iso NE/NO/SE/SO, Topo, Frente, Direita), Volume da Impressora (Preset + toggle visibilidade), ações **Abrir IsoSketch** e **Nova cena em milímetros**, ferramentas principais e controle **Atalhos do SketchUp** no workspace.
    - **Seção 2 — Modelagem & Snap:** Botão "Novo Sólido", Toggle "Auto-Isolar Novos Desenhos", Grid Snap (ligar/desligar + passo em `mm`), Segmentos padrão de Círculo, Limpar Guias.
    - **Seção 3 — Diagnóstico 3D Print:** Contadores de status (Manifold OK / Erros), toggle Overlay Diagnóstico, parâmetros `Espessura Mín. (mm)` e `Ângulo Overhang (°)`, botão "Auto-Reparo".
    - **Seção 4 — Exportação:** Escopo (Selecionado / Todos os Sólidos), Formato (`3MF` / `STL Binário`), Botão grande **"Exportar para Impressão 3D"**.
@@ -274,11 +283,11 @@ Operador interativo em arestas ou contorno de face focado em acabamento e imprim
    - **VCB (canto inferior direito):** caixa compacta exibindo rótulo contextual (ex: `Comprimento: 25.4 mm`, `Dimensões: 40, 20 mm`, `Distância: -12.0 mm`, `Lados: 32`) e feedback de entrada em tempo real.
    - **Tooltip de Inferência junto ao cursor:** texto discreto e ícone de snap colorido.
 4. **Workspace Limpo Opcional:**
-   - Botão "Criar Workspace IsoSketch" que duplica/configura um layout focado (3D Viewport maximizado em vista Isométrica Ortográfica com barra `T` e painel `N` abertos), sem alterar o Workspace padrão `Layout` do usuário sem consentimento.
+   - Ações no painel e na busca `F3` abrem uma Vista 3D em isometria ortográfica com a barra `T` e o painel `N` visíveis. O workspace dedicado reutiliza a integração nativa do Blender e preserva os layouts existentes.
 
 ### 5.2 Mapa de Atalhos (Modo Padrão vs. Perfil SketchUp Opcional)
 
-Por padrão, o plugin **não sobrescreve** atalhos globais do Blender (`G`, `R`, `S`, `E`, `L`, etc.), funcionando via barra de ferramentas ativa (`WorkSpaceTool`). Nas preferências da extensão (`AddonPreferences`), o usuário pode ativar com 1 clique o perfil **"SketchUp Keymap (no Workspace IsoSketch)"**:
+O perfil **Atalhos do SketchUp** fica ativo por padrão somente na região de modelagem do workspace IsoSketch. O usuário pode desligá-lo pelo painel ou pelas preferências da extensão. A atualização preserva a escolha já salva. Os atalhos ativam a ferramenta e o primeiro clique na geometria inicia a ação. Fora do workspace, valem as teclas nativas do Blender.
 
 | Ação | Modo Padrão | Perfil SketchUp Opcional | Durante Operador Modal (Sempre Ativo) |
 | :--- | :--- | :--- | :--- |
@@ -294,6 +303,8 @@ Por padrão, o plugin **não sobrescreve** atalhos globais do Blender (`G`, `R`,
 | Trava Paralela / Perp. | — | — | `Down` Arrow |
 | Trava Inferência Atual | — | — | `Shift` (segurar) |
 | Confirmar / Cancelar | — | — | `Enter` / `Esc` ou Botão Direito |
+
+A câmera usa os gestos nativos de mouse e trackpad do Blender. Com o perfil ativo no workspace, `O` orbita, `H` desloca, `Z` aplica zoom e `Shift+Z` enquadra tudo. A navegação durante o desenho preserva a ferramenta, o ponto inicial e a medida digitada.
 
 ### 5.3 Internacionalização (i18n)
 - Todos os rótulos, tooltips, mensagens de erro, relatórios de diagnóstico e nomes de operadores são escritos originalmente em **Inglês (`en_US`)**.
@@ -380,7 +391,7 @@ isosketch_3d/
 ```toml
 schema_version = "1.0.0"
 id = "isosketch_3d"
-version = "1.0.0"
+version = "1.1.0"
 name = "IsoSketch 3D"
 tagline = "SketchUp-style 2D outline, push-pull, and snapping in millimeters for 3D printing"
 maintainer = "IsoSketch 3D Contributors"
@@ -467,7 +478,11 @@ Cenários obrigatórios de regressão:
 5. **Diagnóstico:** validar detecção de parede de `0.5 mm` com limiar `0.8 mm` e detecção de overhang `90°`.
 6. **Exportação 1:1:** exportar STL e 3MF, reimportar em cena limpa e verificar bounding box dentro de `±0.001 mm`.
 
-### 9.3 Validação Manual e em Slicers Reais
+### 9.3 Validação da Primeira Peça, Viewport e Slicers
+
+- Executar `blender --factory-startup --enable-event-simulate --python tests/run_viewport_tests.py` em uma instância gráfica descartável para verificar os eventos da viewport e o fluxo até o 3MF.
+- Entregar um desenho cotado de uma base de `40 × 30 × 15 mm` com furo passante de `Ø10 mm`. Pedir a criação, o diagnóstico e a exportação em 3MF a partir de uma cena vazia. Aplicar a meta da §2.2 sem ajuda verbal. Inspecionar a malha manifold e as dimensões do 3MF com erro de até `±0,001 mm`.
+- Verificar a preservação da cena ao abrir e reabrir o workspace, a atuação dos atalhos em Object Mode e Edit Mode, o isolamento dos atalhos fora do workspace, a troca de ferramenta pela barra, o pós-ajuste, Undo/Redo e a navegação com uma operação em andamento.
 - Testar fluxos interativos (inferência `Shift` + setas, VCB pós-confirmação, duplo clique repetição) no Blender 4.5.17 LTS em **macOS (Metal)** e **Windows/Linux (Vulkan/OpenGL)**.
 - Abrir os arquivos `.stl` e `.3mf` gerados no **Bambu Studio / OrcaSlicer / PrusaSlicer** e confirmar:
   - Dimensões exatas em milímetros sem aviso de escala.
@@ -484,7 +499,8 @@ Cenários obrigatórios de regressão:
 | **Fase 1** | **Núcleo 2D & Motor de Inferência** | `BVHTree` cacheado, snaps hierárquicos, travas X/Y/Z e `Shift`, inferência por hover, Linha/Polilinha, Retângulo, Círculo/Polígono, Offset, Trena/Guias e Auto-Split com *bridge edges*. | Desenho 2D sobre faces existentes gera divisões limpas e precisas em `mm` a 60 FPS. |
 | **Fase 2** | **Núcleo 3D (Push-Pull & Bevel)** | Push-Pull (face 2D → sólido, extrusão, recesso, through-cut automático, trava anti-inversão, Nova Seção, repetição por duplo clique) + Chanfro/Filete rápido + Manifold Guard. | Peça funcional completa com recessos, furos passantes e chanfros permanece 100% manifold. |
 | **Fase 3** | **Impressão 3D, UX & MVP v1.0** | Diagnóstico visual (não-manifold, paredes finas, overhangs), auto-reparo 1-clique, exportador STL 1:1 e 3MF em Python puro, Workspace opcional, perfil de atalhos SketchUp, tradução completa PT-BR. | Release `v1.0.0` validada em slicers reais e pronta para empacotamento Extension. |
-| **Fase 4** | **Pós-MVP (v1.1 / v2.0)** | Arco 2/3 pontos, Cópia linear/radial estilo SketchUp (`*N` / `/N`), Assistente de folga (*Clearance/Tolerance* para encaixes), Booleanas rápidas entre sólidos, Shell/Oco com espessura de parede, Follow-Me. | Expansão incremental sem quebrar compatibilidade do núcleo v1.0. |
+| **v1.1** | **Workspace e gestos** | Entrada por workspace optativo, nova cena em milímetros, atalhos locais, câmera e troca de ferramenta com medidas ao vivo. | Jornada da primeira peça avaliada conforme a §9.3. |
+| **Fase 4** | **Expansão pós-v1.1** | Arco 2/3 pontos, Cópia linear/radial estilo SketchUp (`*N` / `/N`), Assistente de folga (*Clearance/Tolerance* para encaixes), Booleanas rápidas entre sólidos, Shell/Oco com espessura de parede, Follow-Me. | Expansão incremental sem quebrar compatibilidade do núcleo v1.0. |
 
 ---
 

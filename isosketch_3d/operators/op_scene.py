@@ -9,7 +9,10 @@ from bpy.types import Operator
 
 from ..core.scene_setup import (
     apply_view_preset,
-    create_clean_workspace,
+    configure_millimeter_units,
+    configure_workspace_views,
+    is_isosketch_workspace,
+    open_isosketch_workspace,
     setup_millimeters_scene,
 )
 from ..core.solid_manager import clear_guides, create_new_solid
@@ -24,7 +27,9 @@ class ISOSKETCH_OT_setup_mm(Operator):
     bl_options = {"REGISTER", "UNDO"}
 
     def execute(self, context):
-        info = setup_millimeters_scene(context)
+        info = setup_millimeters_scene(
+            context, current_view_only=is_isosketch_workspace(context.workspace)
+        )
         get_overlay_manager().tag_redraw_view3d(context)
         self.report(
             {"INFO"},
@@ -96,18 +101,44 @@ class ISOSKETCH_OT_clear_guides(Operator):
 
 
 class ISOSKETCH_OT_create_workspace(Operator):
-    """Create a clean IsoSketch workspace without altering the default Layout"""
+    """Open the IsoSketch modeling workspace for the current scene"""
 
     bl_idname = "isosketch.create_workspace"
-    bl_label = "Create IsoSketch Workspace"
+    bl_label = "Open IsoSketch"
     bl_options = {"REGISTER"}
 
+    @classmethod
+    def poll(cls, context):
+        return context.window is not None and getattr(context.area, "type", None) == "VIEW_3D"
+
     def execute(self, context):
-        setup_millimeters_scene(context)
-        ws_name = create_clean_workspace(context)
-        apply_view_preset(context, "ISO_SE", frame_selected=False)
-        get_overlay_manager().tag_redraw_view3d(context)
-        self.report({"INFO"}, f"Workspace ready: {ws_name}")
+        if open_isosketch_workspace(context) is None:
+            self.report({"ERROR"}, "Could not open the IsoSketch workspace")
+            return {"CANCELLED"}
+        return {"FINISHED"}
+
+
+class ISOSKETCH_OT_new_mm_scene(Operator):
+    """Start an empty scene calibrated in millimeters"""
+
+    bl_idname = "isosketch.new_mm_scene"
+    bl_label = "New Millimeter Scene"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        return context.window is not None and getattr(context.area, "type", None) == "VIEW_3D"
+
+    def execute(self, context):
+        workspace = open_isosketch_workspace(context)
+        if workspace is None:
+            self.report({"ERROR"}, "Could not open the IsoSketch workspace")
+            return {"CANCELLED"}
+
+        scene = bpy.data.scenes.new("IsoSketch")
+        configure_millimeter_units(scene)
+        context.window.scene = scene
+        configure_workspace_views(workspace, scene)
         return {"FINISHED"}
 
 
@@ -117,4 +148,5 @@ SCENE_CLASSES = (
     ISOSKETCH_OT_new_solid,
     ISOSKETCH_OT_clear_guides,
     ISOSKETCH_OT_create_workspace,
+    ISOSKETCH_OT_new_mm_scene,
 )
