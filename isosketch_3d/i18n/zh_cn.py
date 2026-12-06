@@ -14,7 +14,7 @@ TRANSLATIONS: dict[str, dict[tuple[str, str], str]] = {
         ("*", "Push-Pull"): "推拉",
         ("*", "Bevel / Chamfer"): "倒角 / 圆角",
         ("*", "Manifold Guard active. Run check to inspect solid."): "流形守护已启用。运行检查可查看实体状态。",
-        ("*", "{name}: Watertight (Manifold OK)"): "{name}：封闭（流形正常）",
+        ("*", "{name}: Watertight (Manifold OK)"): "{name}: 封闭（流形正常）",
         ("*", "Non-Manifold: {non_manifold} | Holes: {holes}"): "非流形边 {non_manifold} ｜ 孔洞 {holes}",
         ("*", "Inverted: {inverted} | Thin: {thin} | Overhang: {overhang}"): "反向法线 {inverted} ｜ 薄壁 {thin} ｜ 悬垂 {overhang}",
         ("*", "Show Diagnostics Overlay"): "显示诊断叠加层",
