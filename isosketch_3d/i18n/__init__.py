@@ -1,9 +1,32 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Internationalization (i18n) registry for IsoSketch 3D."""
+"""Internationalization (i18n) registry for IsoSketch 3D.
+
+Each locale lives in a sibling module of this package and exposes a
+``TRANSLATIONS`` dictionary keyed by the Blender locale identifier, using the
+``(context, msgid) -> msgstr`` shape expected by ``bpy.app.translations``::
+
+    TRANSLATIONS = {"zh_HANS": {("*", "Run Diagnostics"): "运行诊断"}}
+
+The tables are merged below into the single payload handed to
+``bpy.app.translations.register``. Shipping a new language means adding the
+locale module and one entry to ``_LOCALE_TABLES``.
+"""
 
 from __future__ import annotations
 
-from .pt_br import TRANSLATIONS
+from .pt_br import TRANSLATIONS as _PT_BR_TABLE
+from .zh_cn import TRANSLATIONS as _ZH_HANS_TABLE
+
+_LOCALE_TABLES: tuple[dict[str, dict[tuple[str, str], str]], ...] = (
+    _PT_BR_TABLE,
+    _ZH_HANS_TABLE,
+)
+
+TRANSLATIONS: dict[str, dict[tuple[str, str], str]] = {}
+
+for _table in _LOCALE_TABLES:
+    for _locale, _entries in _table.items():
+        TRANSLATIONS.setdefault(_locale, {}).update(_entries)
 
 _registered_key: str | None = None
 
