@@ -182,5 +182,25 @@ TRANSLATIONS: dict[str, dict[tuple[str, str], str]] = {
         ("*", "Last Bevel Offset (mm)"): "上次倒角量（毫米）",
         ("*", "Last Bevel Segments"): "上次倒角分段数",
         ("*", "Enable optional SketchUp single-key tool shortcuts (L, R, C, F, P, B, T, Space) in 3D View"): "在 3D 视图中启用 SketchUp 风格的单键工具快捷键（L、R、C、F、P、B、T、空格）",
+
+        # Custom button labels drawn with the "Operator" context
+        ("Operator", "Setup Millimeters (1:1)"): "设置毫米单位（1:1）",
+        ("Operator", "Iso NE"): "轴测 东北",
+        ("Operator", "Iso NW"): "轴测 西北",
+        ("Operator", "Iso SE"): "轴测 东南",
+        ("Operator", "Iso SW"): "轴测 西南",
+        ("Operator", "Top (+Z)"): "顶视（+Z）",
+        ("Operator", "Front (-Y)"): "前视（-Y）",
+        ("Operator", "Right (+X)"): "右视（+X）",
+        ("Operator", "Push-Pull"): "推拉",
+        ("Operator", "Bevel / Chamfer"): "倒角 / 圆角",
+        ("Operator", "Clear Guides"): "清除辅助线",
+        ("Operator", "Run Diagnostics"): "运行诊断",
+        ("Operator", "All Solids"): "全部实体",
+        ("Operator", "Selected Only"): "仅选中对象",
+        ("Operator", "3MF (1:1 mm)"): "3MF（1:1 毫米）",
+        ("Operator", "STL Binary (1:1 mm)"): "STL 二进制（1:1 毫米）",
+        ("Operator", "STL ASCII (1:1 mm)"): "STL ASCII（1:1 毫米）",
+        ("Operator", "Custom Dimensions"): "自定义尺寸",
     }
 }

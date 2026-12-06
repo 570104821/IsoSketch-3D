@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from bpy.app.translations import pgettext_iface as iface_
 from bpy.types import Panel
 
 from ..core.scene_setup import is_isosketch_workspace, is_millimeter_scene
@@ -84,7 +85,7 @@ class VIEW3D_PT_isosketch_main(Panel):
             row_tools3d.operator("isosketch.bevel", text="Bevel / Chamfer", icon="MOD_BEVEL")
 
         row_guides = box_model.row(align=True)
-        row_guides.label(text=f"Active Guides: {len(props.guides)}")
+        row_guides.label(text=f"{iface_('Active Guides:')}{len(props.guides)}")
         row_guides.operator("isosketch.clear_guides", text="Clear Guides", icon="TRASH")
 
         # Section 3: 3D Print Diagnostics (RF-07.2, RF-07.3)
