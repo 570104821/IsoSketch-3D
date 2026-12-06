@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import sys
 import unittest
 
@@ -11,6 +12,8 @@ if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
 from isosketch_3d.i18n import TRANSLATIONS
+
+_PLACEHOLDER_RE = re.compile(r"\{([a-z_][a-z0-9_]*)\}")
 
 
 class TestLocaleRegistry(unittest.TestCase):
@@ -43,6 +46,17 @@ class TestLocaleRegistry(unittest.TestCase):
             [],
             f"zh_HANS is missing {len(missing)} msgid(s), e.g. {missing[:5]}",
         )
+
+    def test_placeholders_are_preserved(self) -> None:
+        for locale, table in TRANSLATIONS.items():
+            for (_context, msgid), msgstr in table.items():
+                if not _PLACEHOLDER_RE.search(msgid):
+                    continue
+                self.assertEqual(
+                    set(_PLACEHOLDER_RE.findall(msgid)),
+                    set(_PLACEHOLDER_RE.findall(msgstr)),
+                    f"Placeholder mismatch for {msgid!r} in {locale}: {msgstr!r}",
+                )
 
     def test_locale_identifiers_follow_blender_codes(self) -> None:
         for locale in TRANSLATIONS:

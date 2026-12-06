@@ -97,15 +97,27 @@ class VIEW3D_PT_isosketch_main(Panel):
                 and props.diag_thin_wall_faces == 0
                 and props.diag_overhang_faces == 0
             ):
-                box_diag.label(text=f"{props.diag_target_name}: Watertight (Manifold OK)", icon="CHECKMARK")
+                box_diag.label(
+                    text=iface_("{name}: Watertight (Manifold OK)").format(
+                        name=props.diag_target_name
+                    ),
+                    icon="CHECKMARK",
+                )
             else:
                 col_stat = box_diag.column(align=True)
                 col_stat.label(
-                    text=f"Non-Manifold: {props.diag_non_manifold_edges} | Holes: {props.diag_boundary_edges}",
+                    text=iface_("Non-Manifold: {non_manifold} | Holes: {holes}").format(
+                        non_manifold=props.diag_non_manifold_edges,
+                        holes=props.diag_boundary_edges,
+                    ),
                     icon="ERROR" if (props.diag_non_manifold_edges + props.diag_boundary_edges) > 0 else "INFO",
                 )
                 col_stat.label(
-                    text=f"Inverted: {props.diag_inverted_faces} | Thin: {props.diag_thin_wall_faces} | Overhang: {props.diag_overhang_faces}",
+                    text=iface_("Inverted: {inverted} | Thin: {thin} | Overhang: {overhang}").format(
+                        inverted=props.diag_inverted_faces,
+                        thin=props.diag_thin_wall_faces,
+                        overhang=props.diag_overhang_faces,
+                    ),
                 )
         else:
             box_diag.label(text="Manifold Guard active. Run check to inspect solid.")
